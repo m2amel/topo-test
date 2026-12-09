@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЛизаАлерт Кострома • Топознаки (Версия V2.38)</title>
+<style>
+  :root {
+    --bg: #f2f4f7;
+    --card: #ffffff;
+    --map: #fcfaf2;
+    --map-border: #d8d1b8;
+    --text: #1b222a;
+    --muted: #5a6672;
+    --accent: #f26522;
+    --accent-dark: #d95212;
+    --accent-soft: #fff2eb;
+    --ok: #1d8348;
+    --ok-bg: #eafaf1;
+    --err: #c0392b;
+    --err-bg: #fdedec;
+    --border: #dfe4ea;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  header {
+    background: #1c232b;
+    color: #fff;
+    padding: 14px 18px;
+    border-bottom: 3px solid var(--accent);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .head-wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+  }
+  .head-title { font-weight: 700; font-size: 16px; }
+  .head-sub { font-size: 12px; color: #aeb9c4; }
+  main { max-width: 920px; margin: 20px auto; padding: 0 14px 40px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+  }
+  h1 { font-size: 21px; margin-bottom: 8px; }
+  .lead { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip {
+    background: var(--accent-soft);
+    border: 1px solid #ffd5bf;
+    color: #8f3509;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .card { padding: 16px; } }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #34404d; }
+  input, select {
+    width: 100%;
+    padding: 11px 12px;
+    font-size: 15px;
+    border: 1px solid #c9d1da;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-sec { background: #ebf0f5; color: #26323e; }
+  .btn-sec:hover { background: #dde5ed; }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .hidden { display: none !important; }
+
+  /* Экран вопроса */
+  .q-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .q-num { font-weight: 700; font-size: 15px; }
+  .q-cat {
+    font-size: 12px;
+    font-weight: 600;
+    background: #eef3f7;
+    color: #36495c;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .q-time { font-variant-numeric: tabular-nums; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+  .bar { width: 100%; height: 7px; background: #e5eaef; border-radius: 99px; overflow: hidden; margin-bottom: 16px; }
+  .bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+  .stage {
+    background-color: var(--map);
+    background-image:
+      linear-gradient(to right, rgba(150,138,100,0.12) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(150,138,100,0.12) 1px, transparent 1px);
+    background-size: 26px 26px;
+    border: 2px solid var(--map-border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 165px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .stage svg { width: 100%; max-width: 290px; height: 135px; display: block; }
+  .q-text { font-size: 16.5px; font-weight: 700; text-align: center; margin-bottom: 14px; }
+  .opts { display: grid; gap: 9px; margin-bottom: 16px; }
+  .opt {
+    width: 100%;
+    text-align: left;
+    background: #fff;
+    border: 2px solid #dce3ea;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14.5px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: #fff9f5; }
+  .opt.sel { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .opt.ok { border-color: var(--ok); background: var(--ok-bg); color: #11522b; font-weight: 700; }
+  .opt.err { border-color: var(--err); background: var(--err-bg); color: #7e2118; font-weight: 600; }
+  .opt-key {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: #edf1f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .opt.sel .opt-key { background: var(--accent); color: #fff; }
+  .opt.ok .opt-key { background: var(--ok); color: #fff; }
+  .opt.err .opt-key { background: var(--err); color: #fff; }
+  .exp {
+    background: #f3f8fc;
+    border-left: 4px solid #2980b9;
+    padding: 10px 13px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .q-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  /* Результаты */
+  .res-head { text-align: center; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .res-score { font-size: 40px; font-weight: 800; color: var(--accent); margin: 6px 0; }
+  .res-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 20px; }
+  .rev-item {
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 580px) { .rev-item { grid-template-columns: 1fr; } }
+  .rev-item.is-err { border-left: 5px solid var(--err); background: #fffafa; }
+  .rev-item.is-ok { border-left: 5px solid var(--ok); background: #f9fdfb; }
+  .rev-svg {
+    background: var(--map);
+    border: 1px solid var(--map-border);
+    border-radius: 8px;
+    padding: 6px;
+    display: flex;
+    justify-content: center;
+  }
+  .rev-svg svg { width: 100%; height: 72px; }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1c232b;
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 99px;
+    font-size: 13.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-wrap">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="badge">ЛизаАлерт</span>
+      <div>
+        <div class="head-title">ЛизаАлерт Кострома • Топознаки (Версия V2.38)</div>
+        <div class="head-sub">Условные знаки ВТУ ГШ 1983 г. (1:25 000, 1:50 000, 1:100 000) • Чистая графика без подписей • Разработчик: Мел44</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- СТАРТОВЫЙ ЭКРАН -->
+  <section id="scr-start" class="card">
+    <h1>Тренажёр-тест по топографическим условным знакам</h1>
+    <p class="lead">
+      Отобраны базовые условные знаки средней полосы и Костромской области. Все текстовые подписи-подсказки со знаков удалены — проверяется распознавание чистой картографической графики.
+    </p>
+    <div class="chips">
+      <div class="chip" id="chip-total">В базе: 0 уникальных вопросов</div>
+      <div class="chip">Тест: 50 случайных вопросов</div>
+      <div class="chip">Без словесных подсказок на знаках</div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="inp-name">Позывной или ФИО (необязательно)</label>
+        <input type="text" id="inp-name" placeholder="Поисковик">
+      </div>
+      <div>
+        <label for="sel-cat">Категория условных знаков</label>
+        <select id="sel-cat">
+          <option value="ALL" selected>Все базовые категории</option>
+          <option value="Дороги и тропы">1. Дороги и тропы</option>
+          <option value="Ж/д и линейные ориентиры">2. Железные дороги и линейные ориентиры</option>
+          <option value="Гидрография и болота">3. Гидрография и болота</option>
+          <option value="Лес, растительность и грунты">4. Лес, растительность и грунты</option>
+          <option value="Ориентиры, строения и рельеф">5. Базовые ориентиры, строения и рельеф</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="sel-mode">Режим прохождения</label>
+        <select id="sel-mode">
+          <option value="exam" selected>Экзамен: результат в конце</option>
+          <option value="train">Тренировка: сразу показывать правильный ответ</option>
+        </select>
+      </div>
+      <div>
+        <label for="sel-limit">Количество вопросов</label>
+        <select id="sel-limit">
+          <option value="50" selected>50 случайных вопросов</option>
+          <option value="25">25 случайных вопросов</option>
+          <option value="all">Все вопросы выбранной категории</option>
+        </select>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-primary" id="btn-start">Начать тестирование</button>
+  </section>
+
+  <!-- ЭКРАН ВОПРОСА -->
+  <section id="scr-quiz" class="card hidden">
+    <div class="q-top">
+      <div class="q-num" id="q-num">Вопрос 1</div>
+      <div class="q-time" id="q-time">00:00</div>
+    </div>
+    <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+
+    <div class="stage">
+      <div id="svg-box" style="width:100%;display:flex;justify-content:center;"></div>
+    </div>
+
+    <div class="q-text" id="q-text">Что обозначает этот условный знак на топографической карте?</div>
+    <div class="opts" id="opts-box"></div>
+    <div class="exp" id="exp-box"></div>
+
+    <div class="q-foot">
+      <button type="button" class="btn btn-sec" id="btn-stop">Завершить досрочно</button>
+      <button type="button" class="btn btn-primary" style="width:auto;min-width:170px;" id="btn-next" disabled>Далее →</button>
+    </div>
+  </section>
+
+  <!-- ЭКРАН РЕЗУЛЬТАТОВ -->
+  <section id="scr-res" class="card hidden">
+    <div class="res-head">
+      <div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;">Итоги прохождения</div>
+      <div class="res-score" id="res-score">0 / 50 (0%)</div>
+      <div id="res-info" style="font-size:14.5px;color:var(--muted);"></div>
+    </div>
+
+    <div class="res-actions">
+      <button type="button" class="btn btn-ok" id="btn-copy">Скопировать отчёт</button>
+      <button type="button" class="btn btn-sec" id="btn-filter">Показать все / только ошибки</button>
+      <button type="button" class="btn btn-primary" style="width:auto;" id="btn-again">Новый тест</button>
+    </div>
+
+    <h2 id="rev-title" style="font-size:18px;margin-bottom:12px;">Разбор ошибок</h2>
+    <div id="rev-list"></div>
+  </section>
+</main>
+
+<footer style="text-align:center;color:var(--muted);font-size:12.5px;padding:0 14px 28px;">
+  ЛизаАлерт Кострома • Тренажёр топографических условных знаков • Версия V2.38 • Разработчик: <strong>Мел44</strong>
+</footer>
+
+<div class="toast" id="toast">Отчёт скопирован</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // =========================================================================
+  // ПАЛИТРА И ВСПОМОГАТЕЛЬНЫЕ SVG-ПРИМИТИВЫ (ВТУ ГШ 1983 Г.)
+  // =========================================================================
+  const P = {
+    k: '#1a1a1a',
+    b: '#0077cc',
+    wf: '#cce8ff',
+    gf: '#bfe59e',
+    gl: '#def3c8',
+    or: '#f08a24',
+    br: '#9c5a25',
+    yw: '#f9e784',
+    wh: '#ffffff'
+  };
+
+  const P5 = [[65, 42], [130, 40], [195, 42], [95, 78], [165, 78]];
+  const P6 = [[58, 42], [130, 42], [202, 42], [58, 78], [130, 78], [202, 78]];
+
+  const svg = (body) => `<svg viewBox="0 0 260 120" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  const box = (fill, stroke = true) =>
+    `<rect x="20" y="16" width="220" height="88" fill="${fill}"${stroke ? ` stroke="${P.k}" stroke-width="1.2" stroke-dasharray="1.5 4.5"` : ''}/>`;
+  const boxBlue = () =>
+    `<rect x="20" y="16" width="220" height="88" fill="${P.wh}" stroke="${P.b}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+
+  const ticks = (x1, x2, y, dy, step, col = P.k) => {
+    let s = '';
+    for (let x = x1; x <= x2; x += step) {
+      s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + dy}" stroke="${col}" stroke-width="1.5"/>`;
+    }
+    return s;
+  };
+
+  const swSolid = (y) => `<line x1="28" y1="${y}" x2="232" y2="${y}" stroke="${P.b}" stroke-width="1.6"/>`;
+  const swDash = (y) => {
+    let s = '';
+    const off = (y % 28 === 0) ? 14 : 0;
+    for (let x = 28 + off; x < 224; x += 28) {
+      s += `<line x1="${x}" y1="${y}" x2="${x + 16}" y2="${y}" stroke="${P.b}" stroke-width="1.6"/>`;
+    }
+    return s;
+  };
+
+  const conif = (x, y, sc = 1) =>
+    `<g transform="translate(${x},${y}) scale(${sc})" stroke="${P.k}" stroke-width="1.5" fill="none">
+      <line x1="0" y1="-13" x2="0" y2="12"/>
+      <polyline points="-7,-5 0,-12 7,-5"/>
+      <polyline points="-9,2 0,-5 9,2"/>
+      <line x1="-5" y1="12" x2="5" y2="12"/>
+    </g>`;
+
+  const decid = (x, y, sc = 1) =>
+    `<g transform="translate(${x},${y}) scale(${sc})" stroke="${P.k}" stroke-width="1.5" fill="none">
+      <circle cx="0" cy="-4" r="7.5" fill="${P.wh}"/>
+      <line x1="0" y1="3.5" x2="0" y2="12"/>
+      <line x1="-5" y1="12" x2="5" y2="12"/>
+    </g>`;
+
+  const grass = (x, y, sc = 1) =>
+    `<g transform="translate(${x},${y}) scale(${sc})" stroke="${P.k}" stroke-width="1.4" fill="none">
+      <line x1="-1" y1="4" x2="-4" y2="-4"/>
+      <line x1="1" y1="4" x2="4" y2="-4"/>
+    </g>`;
+
+  const tall = (x, y) =>
+    `<g transform="translate(${x},${y})" stroke="${P.k}" stroke-width="1.4" fill="none">
+      <line x1="0" y1="6" x2="0" y2="-7"/>
+      <line x1="-2" y1="6" x2="-6" y2="-5"/>
+      <line x1="2" y1="6" x2="6" y2="-5"/>
+    </g>`;
+
+  const reed = (x, y) =>
+    `<g transform="translate(${x},${y})" stroke="${P.b}" stroke-width="1.4" fill="none">
+      <line x1="-6" y1="6" x2="6" y2="6"/>
+      <line x1="0" y1="6" x2="0" y2="-7"/>
+      <line x1="-2" y1="6" x2="-6" y2="-5"/>
+      <line x1="2" y1="6" x2="6" y2="-5"/>
+    </g>`;
+
+  const moss = (x, y) =>
+    `<g transform="translate(${x},${y})" stroke="${P.br}" stroke-width="1.5" fill="none">
+      <line x1="-6" y1="4" x2="6" y2="4"/>
+      <line x1="0" y1="4" x2="0" y2="-5"/>
+    </g>`;
+
+  const tuss = (x, y) =>
+    `<g transform="translate(${x},${y})" stroke="${P.br}" stroke-width="1.4" fill="none">
+      <path d="M-7,4 Q0,-3 7,4"/>
+      <line x1="-3" y1="0" x2="-4" y2="-5"/>
+      <line x1="0" y1="-1" x2="0" y2="-6"/>
+      <line x1="3" y1="0" x2="4" y2="-5"/>
+    </g>`;
+
+  const bush = (x, y, filled = false) =>
+    `<g transform="translate(${x},${y})">
+      <circle cx="0" cy="0" r="3.6" fill="${filled ? P.k : P.wh}" stroke="${P.k}" stroke-width="1.3"/>
+      <circle cx="-4.5" cy="-4.5" r="1.1" fill="${P.k}"/>
+      <circle cx="0" cy="-6" r="1.1" fill="${P.k}"/>
+      <circle cx="4.5" cy="-4.5" r="1.1" fill="${P.k}"/>
+    </g>`;
+
+  // Отдельные группы кустарников (обычные и колючие со знаком «!»)
+  const bushGroup = (x, y, thorny = false) =>
+    `<g transform="translate(${x},${y})">
+      <circle cx="0" cy="0" r="2.7" fill="${P.wh}" stroke="${P.k}" stroke-width="1.3"/>
+      <circle cx="-5.5" cy="3.5" r="1.4" fill="${P.k}"/>
+      <circle cx="1.2" cy="-6" r="1.4" fill="${P.k}"/>
+      ${thorny
+        ? `<line x1="6.5" y1="-6.5" x2="6.5" y2="1" stroke="${P.k}" stroke-width="1.7"/><circle cx="6.5" cy="4.2" r="1.4" fill="${P.k}"/>`
+        : `<circle cx="5.5" cy="3.5" r="1.4" fill="${P.k}"/>`}
+    </g>`;
+
+  // Кустарнички (колючие со знаком «!» и неколючие без «!»)
+  const shrubletGroup = (x, y, thorny = false) =>
+    `<g transform="translate(${x},${y})">
+      <circle cx="0" cy="0" r="2.6" fill="${P.wh}" stroke="${P.k}" stroke-width="1.3"/>
+      <circle cx="0" cy="-6.2" r="1.5" fill="${P.k}"/>
+      <circle cx="0" cy="-11.5" r="1.1" fill="${P.k}"/>
+      <circle cx="-6" cy="3.5" r="1.5" fill="${P.k}"/>
+      <circle cx="-11" cy="6.2" r="1.1" fill="${P.k}"/>
+      <circle cx="6" cy="3.5" r="1.5" fill="${P.k}"/>
+      <circle cx="11" cy="6.2" r="1.1" fill="${P.k}"/>
+      ${thorny
+        ? `<line x1="6.5" y1="-8.5" x2="6.5" y2="-1" stroke="${P.k}" stroke-width="1.8"/><circle cx="6.5" cy="1.8" r="1.2" fill="${P.k}"/>`
+        : ''}
+    </g>`;
+
+  const sparse = (x, y, r = 5.2) =>
+    `<g transform="translate(${x},${y})" stroke="${P.k}" stroke-width="1.4" fill="none">
+      <circle cx="0" cy="-3" r="${r}" fill="${P.wh}"/>
+      <line x1="0" y1="${r - 3}" x2="0" y2="${r + 4}"/>
+    </g>`;
+
+  const fallen = (x, y) =>
+    `<g transform="translate(${x},${y})" stroke="${P.k}" stroke-width="1.5" fill="none">
+      <line x1="-14" y1="2" x2="12" y2="-2"/>
+      <line x1="6" y1="-1" x2="12" y2="-6"/>
+      <line x1="6" y1="-1" x2="12" y2="4"/>
+      <line x1="-2" y1="0" x2="2" y2="-5"/>
+    </g>`;
+
+  const deadTree = (x, y) =>
+    `<g transform="translate(${x},${y})" stroke="${P.k}" stroke-width="1.5" fill="none">
+      <line x1="0" y1="8" x2="0" y2="-8"/>
+      <line x1="0" y1="-3" x2="-5" y2="-7"/>
+      <line x1="0" y1="1" x2="5" y2="-3"/>
+      <line x1="-4" y1="8" x2="4" y2="8"/>
+    </g>`;
+
+  const stump = (x, y) =>
+    `<g transform="translate(${x},${y})" stroke="${P.k}" stroke-width="1.5" fill="none">
+      <path d="M-4,4 L-3,-3 L3,-3 L4,4"/>
+      <line x1="-6" y1="4" x2="6" y2="4"/>
+    </g>`;
+
+  const scatter = (fn, pts) => pts.map(([x, y]) => fn(x, y)).join('');
+
+  // =========================================================================
+  // СЛОВАРЬ ПРОВЕРЕННЫХ SVG-СИМВОЛОВ ПО СПРАВОЧНИКУ ВТУ ГШ 1983 Г.
+  // =========================================================================
+  const raw = (body) => body;
+  const SYMBOLS = {
+    // 1. Дороги и тропы
+    road_105: raw(`<rect x="20" y="51" width="220" height="18" fill="${P.or}"/><line x1="20" y1="51" x2="240" y2="51" stroke="${P.k}" stroke-width="2"/><line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.5"/><line x1="20" y1="69" x2="240" y2="69" stroke="${P.k}" stroke-width="2"/>`),
+    road_106: raw(`<rect x="20" y="53" width="220" height="14" fill="${P.or}"/><line x1="20" y1="53" x2="240" y2="53" stroke="${P.k}" stroke-width="2.2"/><line x1="20" y1="67" x2="240" y2="67" stroke="${P.k}" stroke-width="2.2"/>`),
+    road_107: raw(`<rect x="20" y="55.5" width="220" height="9" fill="${P.or}"/><line x1="20" y1="55.5" x2="240" y2="55.5" stroke="${P.k}" stroke-width="1.5"/><line x1="20" y1="64.5" x2="240" y2="64.5" stroke="${P.k}" stroke-width="1.5"/>`),
+    road_108: raw(`<rect x="20" y="55.5" width="220" height="9" fill="${P.wh}"/><line x1="20" y1="55.5" x2="240" y2="55.5" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="64.5" x2="240" y2="64.5" stroke="${P.k}" stroke-width="1.6"/>`),
+    road_108_hard: raw(`<line x1="20" y1="55.5" x2="75" y2="55.5" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="64.5" x2="75" y2="64.5" stroke="${P.k}" stroke-width="1.6"/><line x1="82" y1="55.5" x2="178" y2="55.5" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="10 6"/><line x1="82" y1="64.5" x2="178" y2="64.5" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="10 6"/><line x1="185" y1="55.5" x2="240" y2="55.5" stroke="${P.k}" stroke-width="1.6"/><line x1="185" y1="64.5" x2="240" y2="64.5" stroke="${P.k}" stroke-width="1.6"/>`),
+    road_109: raw(`<rect x="20" y="54.5" width="220" height="11" fill="${P.wh}"/><line x1="20" y1="54.5" x2="240" y2="54.5" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="65.5" x2="240" y2="65.5" stroke="${P.k}" stroke-width="1.6"/><line x1="24" y1="60" x2="236" y2="60" stroke="${P.k}" stroke-width="8" stroke-dasharray="2 7"/>`),
+    road_110: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="2.4"/>`),
+    road_110_hard: raw(`<line x1="20" y1="60" x2="80" y2="60" stroke="${P.k}" stroke-width="2.4"/><line x1="88" y1="60" x2="172" y2="60" stroke="${P.k}" stroke-width="2.4" stroke-dasharray="15 6"/><line x1="180" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="2.4"/>`),
+    road_111: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.8" stroke-dasharray="18 5"/>`),
+    road_112_swamp: raw(`${boxBlue()}${swDash(34)}${swDash(84)}<path d="M26,60 Q130,52 234,60" stroke="${P.k}" stroke-width="1.8" stroke-dasharray="18 5" fill="none"/>`),
+    road_112_ice: raw(`<rect x="20" y="24" width="220" height="72" fill="${P.wf}" stroke="${P.b}" stroke-width="1.5"/><line x1="28" y1="60" x2="82" y2="60" stroke="${P.k}" stroke-width="1.8" stroke-dasharray="14 4"/><line x1="112" y1="60" x2="166" y2="60" stroke="${P.k}" stroke-width="1.8" stroke-dasharray="14 4"/><line x1="192" y1="60" x2="232" y2="60" stroke="${P.k}" stroke-width="1.8" stroke-dasharray="14 4"/>`),
+    road_114: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.5" stroke-dasharray="8 4"/>`),
+    road_114_br: raw(`<path d="M130,14 Q125,60 132,106" stroke="${P.b}" stroke-width="2.4" fill="none"/><line x1="26" y1="60" x2="122" y2="60" stroke="${P.k}" stroke-width="1.5" stroke-dasharray="8 4"/><line x1="138" y1="60" x2="234" y2="60" stroke="${P.k}" stroke-width="1.5" stroke-dasharray="8 4"/><polyline points="118,53 123,57 137,57 142,53" fill="none" stroke="${P.k}" stroke-width="1.5"/><polyline points="118,67 123,63 137,63 142,67" fill="none" stroke="${P.k}" stroke-width="1.5"/>`),
+    road_115_2: raw(`<rect x="20" y="54" width="220" height="12" fill="${P.or}"/><line x1="20" y1="54" x2="240" y2="54" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="16 10"/><line x1="20" y1="66" x2="240" y2="66" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="16 10"/>`),
+    road_115_4: raw(`<line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="16 10"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="16 10"/>`),
+    road_116_emb: raw(`<rect x="20" y="55" width="220" height="10" fill="${P.or}"/><line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.6"/>${ticks(45,215,55,-10,34)}${ticks(45,215,65,10,34)}`),
+    road_116_cut: raw(`<rect x="20" y="55" width="220" height="10" fill="${P.or}"/><line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.6"/><line x1="40" y1="42" x2="220" y2="42" stroke="${P.k}" stroke-width="1.3"/><line x1="40" y1="78" x2="220" y2="78" stroke="${P.k}" stroke-width="1.3"/>${ticks(55,205,42,9,36)}${ticks(55,205,78,-9,36)}`),
+    road_116_1: raw(`<rect x="20" y="54" width="220" height="12" fill="${P.wh}"/><line x1="20" y1="54" x2="240" y2="54" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="66" x2="240" y2="66" stroke="${P.k}" stroke-width="1.6"/><polyline points="116,56 144,60 116,64" fill="none" stroke="${P.k}" stroke-width="2"/>`),
+    road_116_2: raw(`<path d="M40,86 L120,38 Q131,32 142,40 L215,86" fill="none" stroke="${P.or}" stroke-width="10"/><path d="M40,86 L120,38 Q131,32 142,40 L215,86" fill="none" stroke="${P.k}" stroke-width="1.8"/><path d="M117,25 Q131,17 145,25" fill="none" stroke="${P.k}" stroke-width="1.8"/>`),
+    road_119_1: raw(`<rect x="20" y="60" width="220" height="14" fill="${P.or}"/><line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="2"/><line x1="20" y1="74" x2="240" y2="74" stroke="${P.k}" stroke-width="2"/><rect x="112" y="38" width="36" height="22" fill="${P.wh}" stroke="${P.k}" stroke-width="1.8"/><text x="130" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">P</text>`),
+    road_120_2: raw(`<rect x="20" y="58" width="220" height="10" fill="${P.or}"/><line x1="20" y1="58" x2="240" y2="58" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="68" x2="240" y2="68" stroke="${P.k}" stroke-width="1.6"/><line x1="130" y1="58" x2="130" y2="43" stroke="${P.k}" stroke-width="1.8"/><text x="136" y="45" font-size="13" font-weight="700" fill="${P.k}">172</text>`),
+    road_124_trees: raw(`<rect x="20" y="55" width="220" height="10" fill="${P.or}"/><line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.6"/><circle cx="45" cy="48" r="2.6" fill="none" stroke="${P.k}" stroke-width="1.4"/><circle cx="95" cy="48" r="2.6" fill="none" stroke="${P.k}" stroke-width="1.4"/><circle cx="145" cy="48" r="2.6" fill="none" stroke="${P.k}" stroke-width="1.4"/><circle cx="195" cy="48" r="2.6" fill="none" stroke="${P.k}" stroke-width="1.4"/><circle cx="70" cy="72" r="2.6" fill="none" stroke="${P.k}" stroke-width="1.4"/><circle cx="120" cy="72" r="2.6" fill="none" stroke="${P.k}" stroke-width="1.4"/><circle cx="170" cy="72" r="2.6" fill="none" stroke="${P.k}" stroke-width="1.4"/><circle cx="220" cy="72" r="2.6" fill="none" stroke="${P.k}" stroke-width="1.4"/>`),
+    road_125: raw(`<line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.6"/>${ticks(40,220,49,22,30)}`),
+    road_128: raw(`<rect x="20" y="56" width="220" height="12" fill="${P.or}"/><line x1="20" y1="56" x2="240" y2="56" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="68" x2="240" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="130" y1="48" x2="130" y2="76" stroke="${P.k}" stroke-width="2.2"/><text x="95" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">А</text><text x="165" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">Г</text>`),
+    br_156: raw(`<line x1="130" y1="14" x2="130" y2="106" stroke="${P.b}" stroke-width="2"/><rect x="20" y="55" width="220" height="10" fill="${P.or}"/><line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.6"/><polyline points="118,50 124,55 136,55 142,50" fill="none" stroke="${P.k}" stroke-width="1.8"/><polyline points="118,70 124,65 136,65 142,70" fill="none" stroke="${P.k}" stroke-width="1.8"/>`),
+    br_157: raw(`<rect x="102" y="10" width="56" height="100" fill="${P.wf}"/><line x1="102" y1="10" x2="102" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="158" y1="10" x2="158" y2="110" stroke="${P.b}" stroke-width="1.6"/><rect x="20" y="55" width="220" height="10" fill="${P.wh}"/><line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.8"/><polyline points="94,48 102,55 158,55 166,48" fill="none" stroke="${P.k}" stroke-width="1.8"/><polyline points="94,72 102,65 158,65 166,72" fill="none" stroke="${P.k}" stroke-width="1.8"/>`),
+    road_122_2: raw(`<line x1="130" y1="10" x2="130" y2="110" stroke="${P.k}" stroke-width="4.2"/><rect x="20" y="54" width="220" height="12" fill="${P.or}"/><line x1="20" y1="54" x2="240" y2="54" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="66" x2="240" y2="66" stroke="${P.k}" stroke-width="1.8"/><polyline points="114,47 122,54 138,54 146,47" fill="none" stroke="${P.k}" stroke-width="1.8"/><polyline points="114,73 122,66 138,66 146,73" fill="none" stroke="${P.k}" stroke-width="1.8"/>`),
+    road_122_3: raw(`<line x1="130" y1="10" x2="130" y2="110" stroke="${P.k}" stroke-width="4.2"/><rect x="20" y="54" width="220" height="12" fill="${P.or}"/><line x1="20" y1="54" x2="240" y2="54" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="66" x2="240" y2="66" stroke="${P.k}" stroke-width="1.8"/>`),
+    ford_153: raw(`<rect x="102" y="10" width="56" height="100" fill="${P.wf}"/><line x1="102" y1="10" x2="102" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="158" y1="10" x2="158" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="60" x2="97" y2="60" stroke="${P.k}" stroke-width="2.2"/><line x1="163" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="2.2"/><line x1="105" y1="60" x2="155" y2="60" stroke="${P.k}" stroke-width="1.8" stroke-dasharray="5 4"/>`),
+    ferry_155: raw(`<rect x="94" y="10" width="72" height="100" fill="${P.wf}"/><line x1="94" y1="10" x2="94" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="166" y1="10" x2="166" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="60" x2="94" y2="60" stroke="${P.k}" stroke-width="2.2"/><line x1="166" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="2.2"/><line x1="94" y1="60" x2="166" y2="60" stroke="${P.k}" stroke-width="1.5"/><rect x="119" y="54" width="22" height="12" fill="${P.wh}" stroke="${P.k}" stroke-width="1.8"/>`),
+    br_163_d: raw(`<rect x="102" y="12" width="56" height="96" fill="${P.wf}"/><line x1="102" y1="12" x2="102" y2="108" stroke="${P.b}" stroke-width="1.5"/><line x1="158" y1="12" x2="158" y2="108" stroke="${P.b}" stroke-width="1.5"/><rect x="20" y="55" width="220" height="10" fill="${P.wh}"/><line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.8"/><text x="200" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">Д 32-6</text><line x1="184" y1="38" x2="218" y2="38" stroke="${P.k}" stroke-width="1.5"/><text x="201" y="51" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">10</text>`),
+    br_163_jb: raw(`<rect x="102" y="12" width="56" height="96" fill="${P.wf}"/><rect x="20" y="55" width="220" height="10" fill="${P.or}"/><line x1="20" y1="55" x2="240" y2="55" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="65" x2="240" y2="65" stroke="${P.k}" stroke-width="1.8"/><text x="200" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">ЖБ 45-8</text><line x1="180" y1="38" x2="222" y2="38" stroke="${P.k}" stroke-width="1.5"/><text x="201" y="51" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">60</text>`),
+    road_106_char: raw(`<rect x="20" y="56" width="220" height="14" fill="${P.or}"/><line x1="20" y1="56" x2="240" y2="56" stroke="${P.k}" stroke-width="2"/><line x1="20" y1="70" x2="240" y2="70" stroke="${P.k}" stroke-width="2"/><text x="130" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">8(12) А</text>`),
+    road_107_char: raw(`<rect x="20" y="58" width="220" height="10" fill="${P.or}"/><line x1="20" y1="58" x2="240" y2="58" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="68" x2="240" y2="68" stroke="${P.k}" stroke-width="1.6"/><text x="130" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">6(10) Г</text>`),
+    road_122_par: raw(`<line x1="20" y1="52" x2="240" y2="52" stroke="${P.k}" stroke-width="4.2"/><line x1="85" y1="45" x2="85" y2="56" stroke="${P.k}" stroke-width="1.6"/><line x1="175" y1="45" x2="175" y2="56" stroke="${P.k}" stroke-width="1.6"/><rect x="20" y="54" width="220" height="12" fill="${P.or}"/><line x1="20" y1="66" x2="240" y2="66" stroke="${P.k}" stroke-width="1.8"/>`),
+    road_120_1: raw(`<rect x="20" y="64" width="220" height="12" fill="${P.or}"/><line x1="20" y1="64" x2="240" y2="64" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="76" x2="240" y2="76" stroke="${P.k}" stroke-width="1.8"/><rect x="102" y="34" width="56" height="22" fill="${P.wh}" stroke="${P.k}" stroke-width="1.6"/><text x="130" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">Р 98</text>`),
+    road_124_comm: raw(`<rect x="20" y="58" width="220" height="12" fill="${P.or}"/><line x1="20" y1="58" x2="240" y2="58" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="70" x2="240" y2="70" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="48" x2="240" y2="48" stroke="${P.k}" stroke-width="1.2"/><circle cx="48" cy="48" r="2.8" fill="${P.wh}" stroke="${P.k}" stroke-width="1.4"/><circle cx="82" cy="48" r="2.2" fill="${P.k}"/><circle cx="116" cy="48" r="2.8" fill="${P.wh}" stroke="${P.k}" stroke-width="1.4"/><circle cx="150" cy="48" r="2.2" fill="${P.k}"/><circle cx="184" cy="48" r="2.8" fill="${P.wh}" stroke="${P.k}" stroke-width="1.4"/><circle cx="218" cy="48" r="2.2" fill="${P.k}"/>`),
+    ford_153_1l: raw(`<path d="M130,12 Q124,60 132,108" fill="none" stroke="${P.b}" stroke-width="2.4"/><line x1="24" y1="60" x2="236" y2="60" stroke="${P.k}" stroke-width="2.2"/>`),
+    road_127: raw(`<rect x="20" y="56" width="220" height="12" fill="${P.or}"/><line x1="20" y1="56" x2="240" y2="56" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="68" x2="240" y2="68" stroke="${P.k}" stroke-width="1.8"/>${ticks(40,220,56,-8,26)}`),
+    road_119_3: raw(`<rect x="20" y="56" width="220" height="12" fill="${P.or}"/><line x1="20" y1="56" x2="240" y2="56" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="68" x2="240" y2="68" stroke="${P.k}" stroke-width="1.8"/><polyline points="115,56 130,36 145,56" fill="none" stroke="${P.k}" stroke-width="2"/>`),
+    br_162: raw(`<rect x="94" y="10" width="72" height="100" fill="${P.wf}"/><line x1="94" y1="10" x2="94" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="166" y1="10" x2="166" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="57" x2="240" y2="57" stroke="${P.k}" stroke-width="1.6"/><line x1="20" y1="63" x2="240" y2="63" stroke="${P.k}" stroke-width="1.6"/><polyline points="86,51 94,57 166,57 174,51" fill="none" stroke="${P.k}" stroke-width="1.5"/><polyline points="86,69 94,63 166,63 174,69" fill="none" stroke="${P.k}" stroke-width="1.5"/>`),
+
+    // 2. Ж/д и линейные ориентиры
+    rw_90_1: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><line x1="75" y1="52" x2="75" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="185" y1="52" x2="185" y2="68" stroke="${P.k}" stroke-width="1.8"/>`),
+    rw_90_2: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><line x1="70" y1="52" x2="70" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="77" y1="52" x2="77" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="180" y1="52" x2="180" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="187" y1="52" x2="187" y2="68" stroke="${P.k}" stroke-width="1.8"/>`),
+    rw_90_3: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><line x1="68" y1="52" x2="68" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="75" y1="52" x2="75" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="82" y1="52" x2="82" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="178" y1="52" x2="178" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="185" y1="52" x2="185" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="192" y1="52" x2="192" y2="68" stroke="${P.k}" stroke-width="1.8"/>`),
+    rw_91_1: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><line x1="75" y1="48" x2="75" y2="72" stroke="${P.k}" stroke-width="1.8"/><line x1="75" y1="48" x2="86" y2="48" stroke="${P.k}" stroke-width="1.8"/><line x1="185" y1="48" x2="185" y2="72" stroke="${P.k}" stroke-width="1.8"/><line x1="185" y1="48" x2="196" y2="48" stroke="${P.k}" stroke-width="1.8"/>`),
+    rw_91_2: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><line x1="70" y1="48" x2="70" y2="72" stroke="${P.k}" stroke-width="1.8"/><line x1="70" y1="48" x2="81" y2="48" stroke="${P.k}" stroke-width="1.8"/><line x1="78" y1="52" x2="78" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="180" y1="48" x2="180" y2="72" stroke="${P.k}" stroke-width="1.8"/><line x1="180" y1="48" x2="191" y2="48" stroke="${P.k}" stroke-width="1.8"/><line x1="188" y1="52" x2="188" y2="68" stroke="${P.k}" stroke-width="1.8"/>`),
+    rw_91_3: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><line x1="68" y1="48" x2="68" y2="72" stroke="${P.k}" stroke-width="1.8"/><line x1="68" y1="48" x2="79" y2="48" stroke="${P.k}" stroke-width="1.8"/><line x1="76" y1="52" x2="76" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="83" y1="52" x2="83" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="178" y1="48" x2="178" y2="72" stroke="${P.k}" stroke-width="1.8"/><line x1="178" y1="48" x2="189" y2="48" stroke="${P.k}" stroke-width="1.8"/><line x1="186" y1="52" x2="186" y2="68" stroke="${P.k}" stroke-width="1.8"/><line x1="193" y1="52" x2="193" y2="68" stroke="${P.k}" stroke-width="1.8"/>`),
+    rw_93: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="2.6"/>${ticks(40,220,54,12,35)}`),
+    rw_93_st: raw(`<line x1="20" y1="64" x2="240" y2="64" stroke="${P.k}" stroke-width="2.6"/>${ticks(40,80,58,12,35)}${ticks(185,225,58,12,35)}<rect x="118" y="51" width="24" height="12" fill="${P.k}"/>`),
+    rw_94: raw(`<line x1="20" y1="62" x2="240" y2="62" stroke="${P.k}" stroke-width="1.6"/>${ticks(40,220,62,-8,28)}`),
+    rw_96_1: raw(`<line x1="20" y1="64" x2="240" y2="64" stroke="${P.k}" stroke-width="4.5"/><rect x="116" y="46" width="28" height="18" fill="${P.wh}" stroke="${P.k}" stroke-width="1.8"/><rect x="116" y="46" width="28" height="9" fill="${P.k}"/>`),
+    rw_96_2: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><rect x="116" y="46" width="28" height="28" fill="${P.wh}" stroke="${P.k}" stroke-width="1.8"/><rect x="116" y="55" width="28" height="10" fill="${P.k}"/>`),
+    rw_96_3: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><rect x="116" y="48" width="28" height="24" fill="${P.k}"/>`),
+    rw_97_1: raw(`<line x1="20" y1="64" x2="240" y2="64" stroke="${P.k}" stroke-width="4.5"/><rect x="120" y="51" width="20" height="11" fill="${P.k}"/><rect x="125" y="54" width="10" height="5" fill="${P.wh}"/>`),
+    rw_97_2: raw(`<line x1="20" y1="64" x2="240" y2="64" stroke="${P.k}" stroke-width="4.5"/><rect x="122" y="54" width="16" height="9" fill="${P.k}"/>`),
+    rw_97_3: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><rect x="124" y="14" width="12" height="92" fill="${P.or}"/><line x1="124" y1="14" x2="124" y2="106" stroke="${P.k}" stroke-width="1.6"/><line x1="136" y1="14" x2="136" y2="106" stroke="${P.k}" stroke-width="1.6"/><rect x="114" y="49" width="8" height="8" fill="${P.k}"/>`),
+    rw_98_1: raw(`<line x1="20" y1="66" x2="240" y2="66" stroke="${P.k}" stroke-width="4.5"/><rect x="90" y="54" width="80" height="10" fill="${P.k}"/>`),
+    rw_98_2: raw(`<line x1="20" y1="74" x2="240" y2="74" stroke="${P.k}" stroke-width="4.5"/><path d="M55,74 Q92,72 115,48 L195,48" fill="none" stroke="${P.k}" stroke-width="3.8"/><line x1="195" y1="40" x2="195" y2="56" stroke="${P.k}" stroke-width="3"/>`),
+    rw_100_emb: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/>${ticks(45,215,58,-11,32)}${ticks(45,215,62,11,32)}`),
+    rw_100_cut: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.5"/><line x1="35" y1="42" x2="225" y2="42" stroke="${P.k}" stroke-width="1.3"/><line x1="35" y1="78" x2="225" y2="78" stroke="${P.k}" stroke-width="1.3"/>${ticks(55,205,42,10,36)}${ticks(55,205,78,-10,36)}`),
+    rw_101: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.6"/><line x1="46" y1="53" x2="54" y2="67" stroke="${P.k}" stroke-width="1.5"/><line x1="54" y1="53" x2="46" y2="67" stroke="${P.k}" stroke-width="1.5"/><line x1="106" y1="53" x2="114" y2="67" stroke="${P.k}" stroke-width="1.5"/><line x1="114" y1="53" x2="106" y2="67" stroke="${P.k}" stroke-width="1.5"/><line x1="166" y1="53" x2="174" y2="67" stroke="${P.k}" stroke-width="1.5"/><line x1="174" y1="53" x2="166" y2="67" stroke="${P.k}" stroke-width="1.5"/><line x1="216" y1="53" x2="224" y2="67" stroke="${P.k}" stroke-width="1.5"/><line x1="224" y1="53" x2="216" y2="67" stroke="${P.k}" stroke-width="1.5"/>`),
+    rw_102_1: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="4.2" stroke-dasharray="24 5"/>`),
+    rw_102_2: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="2.4" stroke-dasharray="22 6"/><line x1="31" y1="54" x2="31" y2="66" stroke="${P.k}" stroke-width="1.5"/><line x1="87" y1="54" x2="87" y2="66" stroke="${P.k}" stroke-width="1.5"/><line x1="143" y1="54" x2="143" y2="66" stroke="${P.k}" stroke-width="1.5"/><line x1="199" y1="54" x2="199" y2="66" stroke="${P.k}" stroke-width="1.5"/>`),
+    comm_76: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.4"/><circle cx="45" cy="60" r="2.3" fill="${P.k}"/><circle cx="88" cy="60" r="2.3" fill="${P.k}"/><circle cx="131" cy="60" r="2.3" fill="${P.k}"/><circle cx="174" cy="60" r="2.3" fill="${P.k}"/><circle cx="217" cy="60" r="2.3" fill="${P.k}"/>`),
+    lep_78: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.5"/><circle cx="45" cy="60" r="2.4" fill="${P.k}"/><line x1="45" y1="60" x2="45" y2="51" stroke="${P.k}" stroke-width="1.5"/><circle cx="130" cy="60" r="2.4" fill="${P.k}"/><line x1="130" y1="60" x2="130" y2="51" stroke="${P.k}" stroke-width="1.5"/><circle cx="215" cy="60" r="2.4" fill="${P.k}"/><line x1="215" y1="60" x2="215" y2="51" stroke="${P.k}" stroke-width="1.5"/>`),
+    lep_79: raw(`<line x1="35" y1="60" x2="225" y2="60" stroke="${P.k}" stroke-width="1.6"/><line x1="35" y1="53" x2="35" y2="67" stroke="${P.k}" stroke-width="1.8"/><line x1="130" y1="53" x2="130" y2="67" stroke="${P.k}" stroke-width="1.8"/><line x1="130" y1="60" x2="140" y2="60" stroke="${P.k}" stroke-width="2.5"/><line x1="225" y1="53" x2="225" y2="67" stroke="${P.k}" stroke-width="1.8"/>`),
+    lep_80: raw(`<line x1="25" y1="64" x2="235" y2="64" stroke="${P.k}" stroke-width="1.6"/><line x1="25" y1="57" x2="25" y2="71" stroke="${P.k}" stroke-width="1.8"/><line x1="130" y1="57" x2="130" y2="71" stroke="${P.k}" stroke-width="1.8"/><line x1="235" y1="57" x2="235" y2="71" stroke="${P.k}" stroke-width="1.8"/><text x="130" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">2 × 110</text>`),
+    pipe_81_1: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.6"/><circle cx="65" cy="60" r="4.2" fill="${P.k}"/><circle cx="195" cy="60" r="4.2" fill="${P.k}"/>`),
+    pipe_81_2: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="14 6"/><circle cx="65" cy="60" r="4.2" fill="${P.k}"/><circle cx="195" cy="60" r="4.2" fill="${P.k}"/>`),
+    pipe_82_1: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.6"/><circle cx="65" cy="60" r="4.5" fill="${P.wh}" stroke="${P.k}" stroke-width="1.6"/><circle cx="195" cy="60" r="4.5" fill="${P.wh}" stroke="${P.k}" stroke-width="1.6"/>`),
+    pipe_82_2: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="14 6"/><circle cx="65" cy="60" r="4.5" fill="${P.wh}" stroke="${P.k}" stroke-width="1.6"/><circle cx="195" cy="60" r="4.5" fill="${P.wh}" stroke="${P.k}" stroke-width="1.6"/>`),
+    pipe_175_1: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.b}" stroke-width="1.6"/><circle cx="70" cy="60" r="4.2" fill="${P.wh}" stroke="${P.b}" stroke-width="1.6"/><circle cx="190" cy="60" r="4.2" fill="${P.wh}" stroke="${P.b}" stroke-width="1.6"/>`),
+    pipe_175_2: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.b}" stroke-width="1.6" stroke-dasharray="14 6"/><circle cx="70" cy="60" r="4.2" fill="${P.wh}" stroke="${P.b}" stroke-width="1.6"/><circle cx="190" cy="60" r="4.2" fill="${P.wh}" stroke="${P.b}" stroke-width="1.6"/>`),
+    wall_88: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.6"/><line x1="45" y1="60" x2="45" y2="51" stroke="${P.k}" stroke-width="1.6"/><line x1="65" y1="60" x2="65" y2="69" stroke="${P.k}" stroke-width="1.6"/><line x1="85" y1="60" x2="85" y2="51" stroke="${P.k}" stroke-width="1.6"/><line x1="105" y1="60" x2="105" y2="69" stroke="${P.k}" stroke-width="1.6"/><line x1="125" y1="60" x2="125" y2="51" stroke="${P.k}" stroke-width="1.6"/><line x1="145" y1="60" x2="145" y2="69" stroke="${P.k}" stroke-width="1.6"/><line x1="165" y1="60" x2="165" y2="51" stroke="${P.k}" stroke-width="1.6"/><line x1="185" y1="60" x2="185" y2="69" stroke="${P.k}" stroke-width="1.6"/>`),
+    fence_89: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.4"/>${ticks(40,220,60,-8,30)}`),
+    bound_313: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="2.4" stroke-dasharray="14 5 2 5"/>`),
+    bound_315: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="22 5 2 4 2 5"/>`),
+
+    // 3. Гидрография и болота
+    shore_129: raw(`<path d="M20,65 Q80,35 140,60 T240,45 L240,105 L20,105 Z" fill="${P.wf}"/><path d="M20,65 Q80,35 140,60 T240,45" fill="none" stroke="${P.b}" stroke-width="1.8"/>`),
+    shore_130_1: raw(`<ellipse cx="130" cy="60" rx="75" ry="30" fill="${P.wf}" stroke="${P.b}" stroke-width="1.8" stroke-dasharray="7 4"/>`),
+    shore_130_2: raw(`${boxBlue()}${swDash(28)}${swDash(92)}<ellipse cx="130" cy="60" rx="68" ry="24" fill="${P.wf}" stroke="${P.b}" stroke-width="1.8" stroke-dasharray="16 5"/>`),
+    shore_133_1: raw(`<rect x="20" y="55" width="220" height="45" fill="${P.wf}"/><line x1="20" y1="55" x2="240" y2="55" stroke="${P.b}" stroke-width="1.8"/>${ticks(35,225,55,9,16,P.b)}`),
+    shore_133_2: raw(`<rect x="20" y="66" width="220" height="38" fill="${P.wf}"/><line x1="20" y1="66" x2="240" y2="66" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="48" x2="240" y2="48" stroke="${P.br}" stroke-width="1.6"/>${ticks(38,222,48,8,24,P.br)}`),
+    riv_134_1: raw(`<path d="M20,65 Q65,42 110,62 T200,55 T240,60" fill="none" stroke="${P.b}" stroke-width="2.4" stroke-linecap="round"/>`),
+    riv_134_3: raw(`<path d="M20,42 Q90,28 150,45 T240,38 L240,78 Q170,88 110,72 T20,76 Z" fill="${P.wf}"/><path d="M20,42 Q90,28 150,45 T240,38" fill="none" stroke="${P.b}" stroke-width="1.6"/><path d="M20,76 Q110,72 170,88 T240,78" fill="none" stroke="${P.b}" stroke-width="1.6"/>`),
+    riv_135_1: raw(`<path d="M20,62 Q75,40 130,62 T240,56" fill="none" stroke="${P.b}" stroke-width="2.2" stroke-dasharray="10 4"/>`),
+    riv_135_2: raw(`<path d="M20,45 Q90,32 160,46 T240,40" fill="none" stroke="${P.b}" stroke-width="1.6" stroke-dasharray="10 4"/><path d="M20,75 Q90,62 160,76 T240,70" fill="none" stroke="${P.b}" stroke-width="1.6" stroke-dasharray="10 4"/>`),
+    riv_136_1: raw(`<path d="M20,60 Q55,52 85,60" fill="none" stroke="${P.b}" stroke-width="2.4"/><path d="M92,61 Q130,68 168,59" fill="none" stroke="${P.b}" stroke-width="2.2" stroke-dasharray="3 5"/><path d="M175,58 Q210,50 240,60" fill="none" stroke="${P.b}" stroke-width="2.4"/>`),
+    rapids_137: raw(`<rect x="94" y="10" width="72" height="100" fill="${P.wf}"/><line x1="94" y1="10" x2="94" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="166" y1="10" x2="166" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="95" y1="56" x2="165" y2="56" stroke="${P.b}" stroke-width="2.4"/><line x1="95" y1="63" x2="165" y2="63" stroke="${P.b}" stroke-width="1.8" stroke-dasharray="6 4"/>`),
+    nav_138: raw(`<rect x="20" y="34" width="220" height="52" fill="${P.wf}"/><line x1="20" y1="34" x2="240" y2="34" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="86" x2="240" y2="86" stroke="${P.b}" stroke-width="1.6"/><line x1="126" y1="34" x2="126" y2="86" stroke="${P.b}" stroke-width="2.4"/><line x1="134" y1="34" x2="134" y2="86" stroke="${P.b}" stroke-width="2.4"/>`),
+    wl_139: raw(`<rect x="20" y="58" width="220" height="46" fill="${P.wf}"/><line x1="20" y1="58" x2="240" y2="58" stroke="${P.b}" stroke-width="1.6"/><circle cx="105" cy="58" r="2.8" fill="${P.b}"/><text x="115" y="48" font-size="15" font-weight="700" fill="${P.b}">114,3</text>`),
+    flow_140: raw(`<rect x="20" y="34" width="220" height="52" fill="${P.wf}"/><line x1="20" y1="34" x2="240" y2="34" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="86" x2="240" y2="86" stroke="${P.b}" stroke-width="1.6"/><line x1="65" y1="60" x2="112" y2="60" stroke="${P.b}" stroke-width="1.8"/><text x="130" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="${P.b}">0,2</text><line x1="148" y1="60" x2="195" y2="60" stroke="${P.b}" stroke-width="1.8"/><polyline points="186,55 196,60 186,65" fill="none" stroke="${P.b}" stroke-width="1.8"/>`),
+    riv_141: raw(`<rect x="20" y="28" width="220" height="64" fill="${P.wf}"/><line x1="20" y1="28" x2="240" y2="28" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="92" x2="240" y2="92" stroke="${P.b}" stroke-width="1.6"/><text x="130" y="53" text-anchor="middle" font-size="15" font-weight="700" fill="${P.b}">170</text><line x1="102" y1="59" x2="158" y2="59" stroke="${P.b}" stroke-width="1.6"/><text x="130" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="${P.b}">1,7 П</text>`),
+    wpost_142: raw(`<rect x="20" y="64" width="220" height="40" fill="${P.wf}"/><line x1="20" y1="64" x2="240" y2="64" stroke="${P.b}" stroke-width="1.6"/><circle cx="110" cy="50" r="8" fill="${P.wh}" stroke="${P.b}" stroke-width="2"/><circle cx="110" cy="50" r="2.5" fill="${P.b}"/><text x="125" y="54" font-size="14" font-weight="700" fill="${P.b}">109,3</text>`),
+    canal_143: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.b}" stroke-width="2.2"/>`),
+    canal_145: raw(`<rect x="20" y="52" width="220" height="16" fill="${P.wf}"/><line x1="20" y1="52" x2="240" y2="52" stroke="${P.b}" stroke-width="1.8"/><line x1="20" y1="68" x2="240" y2="68" stroke="${P.b}" stroke-width="1.8"/>`),
+    bank_151: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.b}" stroke-width="2.2"/><circle cx="50" cy="51" r="3.5" fill="none" stroke="${P.b}" stroke-width="1.5"/><circle cx="95" cy="69" r="3.5" fill="none" stroke="${P.k}" stroke-width="1.5"/><circle cx="140" cy="51" r="3.5" fill="none" stroke="${P.k}" stroke-width="1.5"/><circle cx="185" cy="69" r="3.5" fill="none" stroke="${P.b}" stroke-width="1.5"/><circle cx="220" cy="51" r="3.5" fill="none" stroke="${P.b}" stroke-width="1.5"/>`),
+    ditch_152: raw(`<line x1="20" y1="60" x2="240" y2="60" stroke="${P.br}" stroke-width="2"/>`),
+    lock_164: raw(`<rect x="20" y="42" width="220" height="36" fill="${P.wf}"/><line x1="20" y1="42" x2="240" y2="42" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="78" x2="240" y2="78" stroke="${P.b}" stroke-width="1.6"/><polyline points="118,42 134,60 118,78" fill="none" stroke="${P.k}" stroke-width="2.4"/>`),
+    dam_167: raw(`<rect x="94" y="10" width="72" height="44" fill="${P.wf}"/><rect x="108" y="66" width="44" height="44" fill="${P.wf}"/><line x1="94" y1="10" x2="94" y2="54" stroke="${P.b}" stroke-width="1.6"/><line x1="166" y1="10" x2="166" y2="54" stroke="${P.b}" stroke-width="1.6"/><line x1="108" y1="66" x2="108" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="152" y1="66" x2="152" y2="110" stroke="${P.b}" stroke-width="1.6"/><rect x="20" y="54" width="220" height="12" fill="${P.or}"/><line x1="20" y1="54" x2="240" y2="54" stroke="${P.k}" stroke-width="1.8"/><line x1="20" y1="66" x2="240" y2="66" stroke="${P.k}" stroke-width="1.8"/>`),
+    dam_168: raw(`<rect x="94" y="10" width="72" height="46" fill="${P.wf}"/><rect x="106" y="62" width="48" height="48" fill="${P.wf}"/><line x1="94" y1="10" x2="94" y2="56" stroke="${P.b}" stroke-width="1.6"/><line x1="166" y1="10" x2="166" y2="56" stroke="${P.b}" stroke-width="1.6"/><line x1="106" y1="62" x2="106" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="154" y1="62" x2="154" y2="110" stroke="${P.b}" stroke-width="1.6"/><line x1="92" y1="57" x2="168" y2="57" stroke="${P.k}" stroke-width="3.5"/>${ticks(100,160,57,7,15)}`),
+    levee_170: raw(`<rect x="20" y="46" width="220" height="28" fill="${P.wf}"/><line x1="20" y1="46" x2="240" y2="46" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="74" x2="240" y2="74" stroke="${P.b}" stroke-width="1.6"/><line x1="20" y1="38" x2="240" y2="38" stroke="${P.k}" stroke-width="1.4"/><line x1="20" y1="82" x2="240" y2="82" stroke="${P.k}" stroke-width="1.4"/>${ticks(45,215,38,-8,38)}${ticks(45,215,82,8,38)}`),
+    flood_174: raw(`<rect x="20" y="16" width="220" height="24" fill="${P.wf}"/><line x1="20" y1="40" x2="240" y2="40" stroke="${P.b}" stroke-width="1.6"/><g fill="${P.b}"><circle cx="55" cy="56" r="1.6"/><circle cx="61" cy="56" r="1.6"/><circle cx="58" cy="61" r="1.6"/><circle cx="115" cy="56" r="1.6"/><circle cx="121" cy="56" r="1.6"/><circle cx="118" cy="61" r="1.6"/><circle cx="175" cy="56" r="1.6"/><circle cx="181" cy="56" r="1.6"/><circle cx="178" cy="61" r="1.6"/><circle cx="85" cy="78" r="1.6"/><circle cx="91" cy="78" r="1.6"/><circle cx="88" cy="83" r="1.6"/><circle cx="145" cy="78" r="1.6"/><circle cx="151" cy="78" r="1.6"/><circle cx="148" cy="83" r="1.6"/><circle cx="205" cy="78" r="1.6"/><circle cx="211" cy="78" r="1.6"/><circle cx="208" cy="83" r="1.6"/></g>`),
+    well_179: raw(`<circle cx="130" cy="60" r="10" fill="${P.wh}" stroke="${P.b}" stroke-width="2.6"/>`),
+    well_180: raw(`<circle cx="130" cy="60" r="12" fill="${P.wh}" stroke="${P.b}" stroke-width="2.4"/><circle cx="130" cy="60" r="4.5" fill="${P.b}"/>`),
+    well_183: raw(`<circle cx="130" cy="60" r="13" fill="${P.wh}" stroke="${P.b}" stroke-width="2.2"/><circle cx="130" cy="60" r="7" fill="${P.wh}" stroke="${P.b}" stroke-width="2"/>`),
+    spring_186: raw(`<circle cx="105" cy="65" r="8" fill="${P.wh}" stroke="${P.b}" stroke-width="2.4"/><path d="M112,61 Q135,45 155,58 T195,52" fill="none" stroke="${P.b}" stroke-width="2.2" stroke-linecap="round"/>`),
+    spring_187: raw(`<rect x="92" y="52" width="24" height="24" fill="${P.wh}" stroke="${P.b}" stroke-width="2"/><circle cx="104" cy="64" r="6.5" fill="${P.wh}" stroke="${P.b}" stroke-width="2"/><path d="M116,60 Q140,46 165,58 T205,52" fill="none" stroke="${P.b}" stroke-width="2.2" stroke-linecap="round"/>`),
+    swamp_271: raw(`${boxBlue()}${swSolid(32)}${swSolid(46)}${swSolid(60)}${swSolid(74)}${swSolid(88)}`),
+    swamp_272: raw(`${boxBlue()}${swDash(32)}${swDash(46)}${swDash(60)}${swDash(74)}${swDash(88)}`),
+    swamp_271_1: raw(`${boxBlue()}${swDash(32)}${swDash(60)}${swDash(88)}${scatter(grass, P5)}`),
+    swamp_271_2: raw(`${boxBlue()}${swSolid(30)}${swSolid(60)}${swSolid(88)}${scatter(moss, P5)}`),
+    swamp_271_3: raw(`${boxBlue()}${swSolid(30)}${swSolid(60)}${swSolid(88)}${scatter(reed, [[80,45],[175,45],[130,74]])}`),
+    reed_267: raw(`${scatter(reed, P5)}`),
+    wet_268_3: raw(`<line x1="55" y1="40" x2="73" y2="40" stroke="${P.b}" stroke-width="1.6"/><line x1="60" y1="46" x2="78" y2="46" stroke="${P.b}" stroke-width="1.6"/><line x1="155" y1="35" x2="173" y2="35" stroke="${P.b}" stroke-width="1.6"/><line x1="160" y1="41" x2="178" y2="41" stroke="${P.b}" stroke-width="1.6"/><line x1="105" y1="74" x2="123" y2="74" stroke="${P.b}" stroke-width="1.6"/><line x1="110" y1="80" x2="128" y2="80" stroke="${P.b}" stroke-width="1.6"/>`),
+    wet_268_1: raw(`<line x1="116" y1="64" x2="144" y2="64" stroke="${P.b}" stroke-width="1.8"/><line x1="120" y1="70" x2="140" y2="70" stroke="${P.b}" stroke-width="1.8"/>${grass(130, 56)}`),
+
+    // 4. Лес, растительность и грунты
+    cont_238: raw(`<path d="M35,85 Q75,25 135,32 T225,75" fill="none" stroke="${P.k}" stroke-width="2" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>`),
+    for_240_1: raw(`${box(P.gf)}${conif(95,60,1.4)}<text x="148" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">25</text><line x1="128" y1="60" x2="168" y2="60" stroke="${P.k}" stroke-width="1.6"/><text x="148" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">0,30</text><text x="182" y="65" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">6</text>`),
+    for_240_2: raw(`${box(P.gf)}${decid(95,60,1.4)}<text x="148" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">20</text><line x1="128" y1="60" x2="168" y2="60" stroke="${P.k}" stroke-width="1.6"/><text x="148" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">0,25</text><text x="182" y="65" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">5</text>`),
+    for_240_3: raw(`${box(P.gf)}${conif(78,60,1.35)}${decid(108,60,1.35)}<text x="152" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">22</text><line x1="132" y1="60" x2="172" y2="60" stroke="${P.k}" stroke-width="1.6"/><text x="152" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">0,28</text><text x="188" y="65" text-anchor="middle" font-size="14" font-weight="700" fill="${P.k}">5</text>`),
+    for_240_frac: raw(`${box(P.gf)}<text x="115" y="52" text-anchor="middle" font-size="18" font-weight="800" fill="${P.k}">25</text><line x1="88" y1="60" x2="142" y2="60" stroke="${P.k}" stroke-width="2"/><text x="115" y="80" text-anchor="middle" font-size="18" font-weight="800" fill="${P.k}">0,30</text><text x="165" y="66" text-anchor="middle" font-size="18" font-weight="800" fill="${P.k}">6</text>`),
+    for_239_2: raw(`${box(P.gf)}<g stroke="${P.k}" stroke-width="1.5"><line x1="65" y1="52" x2="80" y2="37"/><line x1="125" y1="52" x2="140" y2="37"/><line x1="185" y1="52" x2="200" y2="37"/><line x1="95" y1="82" x2="110" y2="67"/><line x1="155" y1="82" x2="170" y2="67"/></g>`),
+    belt_241: raw(`<g fill="${P.gf}" stroke="${P.k}" stroke-width="1.5">${[40,62,84,106,128,150,172,194,216].map(x=>`<circle cx="${x}" cy="60" r="6.5"/>`).join('')}</g>`),
+    kolok_242: raw(`<circle cx="130" cy="60" r="10" fill="${P.gf}" stroke="${P.k}" stroke-width="1.6"/>`),
+    grove_243_1: raw(`<circle cx="130" cy="60" r="16" fill="${P.gf}" stroke="${P.k}" stroke-width="1.4" stroke-dasharray="1.5 3.5"/>${conif(130,60,1.1)}`),
+    grove_243_2: raw(`<circle cx="130" cy="60" r="16" fill="${P.gf}" stroke="${P.k}" stroke-width="1.4" stroke-dasharray="1.5 3.5"/>${decid(130,60,1.1)}`),
+    grove_243_3: raw(`<circle cx="130" cy="60" r="19" fill="${P.gf}" stroke="${P.k}" stroke-width="1.4" stroke-dasharray="1.5 3.5"/>${conif(122,60,0.95)}${decid(138,60,0.95)}`),
+    tree_244_1: raw(`${conif(130,60,1.6)}`),
+    tree_244_2: raw(`${decid(130,60,1.6)}`),
+    tree_245: raw(`<circle cx="80" cy="48" r="3.5" fill="none" stroke="${P.k}" stroke-width="1.5"/><circle cx="145" cy="42" r="3.5" fill="none" stroke="${P.k}" stroke-width="1.5"/><circle cx="185" cy="68" r="3.5" fill="none" stroke="${P.k}" stroke-width="1.5"/><circle cx="105" cy="76" r="3.5" fill="none" stroke="${P.k}" stroke-width="1.5"/>`),
+    for_247: raw(`${box(P.gl)}${conif(110,60,1.15)}<text x="150" y="65" font-size="14" font-weight="700" fill="${P.k}">4</text>`),
+    for_248: raw(`${box(P.gl)}${decid(110,60,1.15)}<text x="148" y="65" font-size="15" font-weight="700" fill="${P.k}">2</text>`),
+    windfall_249: raw(`${box(P.gf)}${scatter(fallen, [[82,42],[168,45],[105,76],[175,78]])}`),
+    sparse_250_1: raw(`${box(P.wh)}${scatter(sparse, P5)}`),
+    sparse_250_2: raw(`${box(P.wh)}${scatter((x,y)=>sparse(x,y,3.5), P5)}`),
+    burnt_251_1: raw(`${box(P.wh)}${scatter(deadTree, P5)}`),
+    cut_251_2: raw(`${box(P.wh)}${scatter(stump, P5)}`),
+    glade_252_1: raw(`<rect x="20" y="16" width="220" height="36" fill="${P.gf}"/><rect x="20" y="68" width="220" height="36" fill="${P.gf}"/><line x1="20" y1="52" x2="240" y2="52" stroke="${P.k}" stroke-width="1.4" stroke-dasharray="10 4"/><line x1="20" y1="68" x2="240" y2="68" stroke="${P.k}" stroke-width="1.4" stroke-dasharray="10 4"/>`),
+    glade_252_2: raw(`<rect x="20" y="16" width="220" height="88" fill="${P.gf}"/><line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.5" stroke-dasharray="10 4"/><line x1="130" y1="16" x2="130" y2="104" stroke="${P.k}" stroke-width="1.5" stroke-dasharray="10 4"/><text x="115" y="52" text-anchor="end" font-size="13" font-weight="700" fill="${P.k}">22</text><text x="145" y="52" font-size="13" font-weight="700" fill="${P.k}">23</text><text x="115" y="76" text-anchor="end" font-size="13" font-weight="700" fill="${P.k}">31</text><text x="145" y="76" font-size="13" font-weight="700" fill="${P.k}">32</text>`),
+    glade_252_lep: raw(`<rect x="20" y="16" width="220" height="34" fill="${P.gf}"/><rect x="20" y="70" width="220" height="34" fill="${P.gf}"/><line x1="20" y1="50" x2="240" y2="50" stroke="${P.k}" stroke-width="1.3" stroke-dasharray="10 4"/><line x1="20" y1="70" x2="240" y2="70" stroke="${P.k}" stroke-width="1.3" stroke-dasharray="10 4"/><line x1="25" y1="60" x2="235" y2="60" stroke="${P.k}" stroke-width="1.6"/>${ticks(55,205,54,12,75)}`),
+    glade_252_3: raw(`<rect x="20" y="16" width="220" height="88" fill="${P.gf}"/><line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.8" stroke-dasharray="18 5"/>`),
+    glade_252_4: raw(`<rect x="20" y="16" width="220" height="88" fill="${P.gf}"/><line x1="20" y1="60" x2="240" y2="60" stroke="${P.k}" stroke-width="1.4"/><circle cx="50" cy="60" r="2.2" fill="${P.k}"/><circle cx="95" cy="60" r="2.2" fill="${P.k}"/><text x="130" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="${P.k}">5</text><circle cx="165" cy="60" r="2.2" fill="${P.k}"/><circle cx="210" cy="60" r="2.2" fill="${P.k}"/>`),
+    bush_253_1: raw(`${scatter((x,y)=>bushGroup(x,y,false), [[72,42],[182,42],[128,60],[78,82],[178,82]])}`),
+    bush_254: raw(`${scatter((x,y)=>bushGroup(x,y,true), [[72,42],[182,42],[128,60],[78,82],[178,82]])}`),
+    shrublet_thorny: raw(`${box(P.gl)}${scatter((x,y)=>shrubletGroup(x,y,true), [[78,46],[180,46],[80,82],[180,82]])}`),
+    shrublet_plain: raw(`${box(P.gl)}${scatter((x,y)=>shrubletGroup(x,y,false), [[78,46],[180,46],[80,82],[180,82]])}`),
+    hedge_256: raw(`<g stroke="${P.k}" stroke-width="1.4">${[45,75,105,135,165,195].map(x=>`<circle cx="${x}" cy="60" r="5" fill="${P.gl}"/><circle cx="${x}" cy="52" r="0.8" fill="${P.k}"/><circle cx="${x}" cy="68" r="0.8" fill="${P.k}"/>`).join('')}</g>`),
+    orch_261: raw(`${box(P.gf)}<g fill="none" stroke="${P.k}" stroke-width="1.5">${[40,60,80].map(y=>[65,108,151,194].map(x=>`<circle cx="${x}" cy="${y}" r="4"/>`).join('')).join('')}</g>`),
+    berry_263: raw(`${box(P.gl)}<g fill="${P.k}">${[40,60,80].map(y=>[65,98,131,164,197].map(x=>`<circle cx="${x}" cy="${y}" r="1.8"/>`).join('')).join('')}</g>`),
+    grass_266_1: raw(`${box(P.wh)}${scatter(grass, P6)}`),
+    grass_266_2: raw(`${box(P.wh)}${scatter((x,y)=>grass(x,y,0.7), P6)}`),
+    grass_266_3: raw(`${box(P.wh)}${scatter(tall, P5)}`),
+    moss_270_1: raw(`${box(P.wh)}${scatter(moss, P5)}`),
+    tuss_279: raw(`${box(P.wh)}${scatter(tuss, P5)}`),
+    arable_121: raw(`<polygon points="40,25 215,22 225,92 32,96" fill="${P.wh}" stroke="${P.k}" stroke-width="1.8" stroke-dasharray="1.5 5"/>`),
+    sand_282: raw(`${box(P.wh)}<g fill="#c98a4b">${[35,52,69,86].map((y,i)=>[50,75,100,125,150,175,200].map(x=>`<circle cx="${x+(i%2)*10}" cy="${y}" r="1.5"/>`).join('')).join('')}</g>`),
+    sand_283: raw(`${box(P.wh)}<g fill="none" stroke="#c98a4b" stroke-width="1.6"><path d="M62,46 Q74,35 86,46"/><path d="M128,44 Q140,33 152,44"/><path d="M180,48 Q192,37 204,48"/><path d="M90,76 Q102,65 114,76"/><path d="M155,78 Q167,67 179,78"/></g><g fill="#c98a4b"><circle cx="74" cy="52" r="1.4"/><circle cx="140" cy="50" r="1.4"/><circle cx="102" cy="82" r="1.4"/><circle cx="167" cy="84" r="1.4"/></g>`),
+    scree_280: raw(`${box(P.wh)}<g fill="none" stroke="${P.br}" stroke-width="1.5"><polygon points="65,45 71,38 76,45"/><polygon points="82,42 86,37 90,43"/><polygon points="130,42 137,35 142,43"/><polygon points="182,48 189,40 194,48"/><polygon points="90,76 97,68 102,77"/><polygon points="152,74 159,67 165,75"/></g>`),
+    combo_292: raw(`${boxBlue()}${swDash(32)}${swDash(60)}${swDash(88)}${sparse(75,44)}${sparse(175,44)}${bush(125,48,false)}${bush(95,76,false)}${bush(158,76,false)}`),
+    combo_294: raw(`${box(P.wh)}${stump(70,44)}${stump(175,44)}${stump(120,78)}${decid(122,44,0.9)}${conif(74,76,0.9)}${decid(175,76,0.9)}`),
+    combo_297: raw(`${box(P.wh)}${grass(68,42)}${bush(130,44,false)}${grass(190,42)}${bush(90,76,false)}${grass(140,76)}${bush(185,76,false)}`),
+
+    // 5. Ориентиры, строения и рельеф (без геодезических пунктов № 1, 2, 5, 7)
+    bld_9: raw(`<rect x="114" y="51" width="32" height="18" fill="${P.k}"/>`),
+    bld_10: raw(`<rect x="108" y="46" width="44" height="28" fill="${P.wh}" stroke="${P.k}" stroke-width="1.3"/><rect x="113" y="51" width="34" height="18" fill="${P.k}"/>`),
+    yard_11: raw(`<rect x="104" y="42" width="52" height="36" fill="${P.wh}" stroke="${P.k}" stroke-width="1.6"/><rect x="109" y="47" width="22" height="13" fill="${P.k}"/><rect x="139" y="65" width="11" height="8" fill="${P.k}"/>`),
+    ruin_12: raw(`<rect x="104" y="46" width="52" height="28" fill="none" stroke="${P.k}" stroke-width="2" stroke-dasharray="8 4 2 4"/>`),
+    blk_14: raw(`<rect x="40" y="24" width="180" height="72" fill="${P.or}" fill-opacity="0.7" stroke="${P.k}" stroke-width="1.5"/><rect x="52" y="34" width="24" height="12" fill="${P.k}"/><rect x="92" y="34" width="28" height="12" fill="${P.k}"/><rect x="165" y="34" width="35" height="14" fill="${P.k}"/><rect x="52" y="72" width="30" height="12" fill="${P.k}"/>`),
+    blk_15: raw(`<rect x="40" y="24" width="180" height="72" fill="${P.yw}" stroke="${P.k}" stroke-width="1.5"/><rect x="52" y="34" width="20" height="10" fill="${P.k}"/><rect x="88" y="34" width="20" height="10" fill="${P.k}"/><rect x="124" y="34" width="20" height="10" fill="${P.k}"/><rect x="52" y="74" width="22" height="10" fill="${P.k}"/><rect x="170" y="74" width="24" height="10" fill="${P.k}"/>`),
+    chim_36: raw(`<line x1="115" y1="84" x2="145" y2="84" stroke="${P.k}" stroke-width="2.6"/><polygon points="124,84 127.5,42 132.5,42 136,84" fill="${P.k}"/><path d="M134,37 Q138,34 140,38" fill="none" stroke="${P.k}" stroke-width="1.8" stroke-linecap="round"/><path d="M137,31 Q143,29 145,34" fill="none" stroke="${P.k}" stroke-width="1.8" stroke-linecap="round"/><path d="M141,25 Q148,24 150,30" fill="none" stroke="${P.k}" stroke-width="1.8" stroke-linecap="round"/>`),
+    fact_37: raw(`<rect x="108" y="62" width="38" height="20" fill="${P.k}"/><line x1="114" y1="62" x2="114" y2="32" stroke="${P.k}" stroke-width="2.2"/><path d="M116,32 Q128,25 140,28" fill="none" stroke="${P.k}" stroke-width="1.4"/>`),
+    quarry_40: raw(`<path d="M75,78 A55,42 0 0,1 185,78" fill="none" stroke="${P.br}" stroke-width="1.8"/><line x1="88" y1="53" x2="95" y2="60" stroke="${P.br}" stroke-width="1.5"/><line x1="108" y1="41" x2="112" y2="50" stroke="${P.br}" stroke-width="1.5"/><line x1="130" y1="36" x2="130" y2="46" stroke="${P.br}" stroke-width="1.5"/><line x1="152" y1="41" x2="148" y2="50" stroke="${P.br}" stroke-width="1.5"/><line x1="172" y1="53" x2="165" y2="60" stroke="${P.br}" stroke-width="1.5"/>`),
+    spoil_41: raw(`<ellipse cx="122" cy="60" rx="22" ry="15" fill="none" stroke="${P.br}" stroke-width="1.6"/><line x1="122" y1="45" x2="122" y2="33" stroke="${P.br}" stroke-width="1.5"/><line x1="144" y1="60" x2="156" y2="60" stroke="${P.br}" stroke-width="1.5"/><line x1="122" y1="75" x2="122" y2="87" stroke="${P.br}" stroke-width="1.5"/><line x1="100" y1="60" x2="88" y2="60" stroke="${P.br}" stroke-width="1.5"/><text x="164" y="65" font-size="14" font-weight="700" fill="${P.br}">15</text>`),
+    peat_43: raw(`<rect x="85" y="54" width="24" height="11" fill="${P.k}"/><rect x="118" y="54" width="24" height="11" fill="${P.k}"/><rect x="151" y="54" width="24" height="11" fill="${P.k}"/>`),
+    fuel_46: raw(`<circle cx="98" cy="60" r="10" fill="${P.wh}" stroke="${P.k}" stroke-width="2"/><circle cx="130" cy="60" r="10" fill="${P.wh}" stroke="${P.k}" stroke-width="2"/><circle cx="162" cy="60" r="10" fill="${P.wh}" stroke="${P.k}" stroke-width="2"/>`),
+    gas_47: raw(`<circle cx="130" cy="48" r="11" fill="${P.wh}" stroke="${P.k}" stroke-width="2.2"/><path d="M119,48 A11,11 0 0,1 141,48 Z" fill="${P.k}"/><polyline points="130,59 130,84 142,84" fill="none" stroke="${P.k}" stroke-width="2.2"/>`),
+    sub_51: raw(`<rect x="108" y="44" width="44" height="32" fill="${P.wh}" stroke="${P.k}" stroke-width="1.8"/><polyline points="134,48 123,60 135,60 125,72" fill="none" stroke="${P.k}" stroke-width="2"/><polyline points="123,68 125,72 130,70" fill="none" stroke="${P.k}" stroke-width="1.8"/>`),
+    tv_53: raw(`<circle cx="130" cy="90" r="4" fill="${P.k}"/><polygon points="118,88 126,44 134,44 142,88" fill="${P.wh}" stroke="${P.k}" stroke-width="1.9"/><line x1="121" y1="74" x2="139" y2="74" stroke="${P.k}" stroke-width="1.5"/><line x1="123" y1="60" x2="137" y2="60" stroke="${P.k}" stroke-width="1.5"/><line x1="121" y1="74" x2="137" y2="60" stroke="${P.k}" stroke-width="1.2"/><line x1="139" y1="74" x2="123" y2="60" stroke="${P.k}" stroke-width="1.2"/><line x1="130" y1="44" x2="130" y2="24" stroke="${P.k}" stroke-width="2.2"/><polyline points="127,32 114,26 118,35 104,29" fill="none" stroke="${P.k}" stroke-width="1.7"/><polyline points="109,26 104,29 107,34" fill="none" stroke="${P.k}" stroke-width="1.6"/><polyline points="133,32 146,26 142,35 156,29" fill="none" stroke="${P.k}" stroke-width="1.7"/><polyline points="151,26 156,29 153,34" fill="none" stroke="${P.k}" stroke-width="1.6"/>`),
+    mast_54: raw(`<circle cx="130" cy="84" r="9" fill="${P.wh}" stroke="${P.k}" stroke-width="2.2"/><polyline points="130,75 138,59 124,59 138,30" fill="none" stroke="${P.k}" stroke-width="2.2" stroke-linejoin="round"/><polyline points="132,33 138,30 140,37" fill="none" stroke="${P.k}" stroke-width="2.2" stroke-linejoin="round"/>`),
+    tower_57: raw(`<path d="M120,76 L130,30 L140,76" fill="${P.wh}" stroke="${P.k}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="130" cy="76" r="10" fill="${P.k}"/>`),
+    tower_58: raw(`<path d="M120,76 L130,30 L140,76" fill="${P.wh}" stroke="${P.k}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="130" cy="76" r="10" fill="${P.wh}" stroke="${P.k}" stroke-width="2.2"/>`),
+    mill_59: raw(`<path d="M130,14 Q126,60 132,106" fill="none" stroke="${P.b}" stroke-width="2.6"/><g transform="translate(130,60)" stroke="${P.k}" stroke-width="2"><line x1="0" y1="-17" x2="0" y2="17"/><line x1="-17" y1="0" x2="17" y2="0"/><line x1="-12" y1="-12" x2="12" y2="12"/><line x1="-12" y1="12" x2="12" y2="-12"/><circle cx="0" cy="0" r="9" fill="${P.wh}"/></g>`),
+    greenh_62: raw(`<rect x="92" y="48" width="76" height="24" fill="${P.wh}" stroke="${P.k}" stroke-width="1.8"/><line x1="111" y1="48" x2="111" y2="72" stroke="${P.k}" stroke-width="1.4"/><line x1="130" y1="48" x2="130" y2="72" stroke="${P.k}" stroke-width="1.4"/><line x1="149" y1="48" x2="149" y2="72" stroke="${P.k}" stroke-width="1.4"/>`),
+    apiary_63: raw(`<polygon points="116,56 130,44 144,56" fill="none" stroke="${P.k}" stroke-width="1.8"/><rect x="120" y="56" width="20" height="18" fill="${P.wh}" stroke="${P.k}" stroke-width="1.8"/><circle cx="130" cy="65" r="2.2" fill="${P.k}"/>`),
+    corral_64: raw(`<polyline points="122,44 106,44 106,76 154,76 154,44 138,44" fill="none" stroke="${P.k}" stroke-width="2"/>`),
+    forester_65: raw(`<rect x="108" y="54" width="32" height="16" fill="${P.k}"/><line x1="140" y1="54" x2="154" y2="40" stroke="${P.k}" stroke-width="1.8"/><line x1="148" y1="46" x2="148" y2="39" stroke="${P.k}" stroke-width="1.5"/><line x1="148" y1="46" x2="155" y2="46" stroke="${P.k}" stroke-width="1.5"/>`),
+    church_68: raw(`<circle cx="130" cy="70" r="11" fill="${P.wh}" stroke="${P.k}" stroke-width="2"/><line x1="130" y1="59" x2="130" y2="38" stroke="${P.k}" stroke-width="2"/><line x1="123" y1="45" x2="137" y2="45" stroke="${P.k}" stroke-width="2"/>`),
+    chapel_71: raw(`<circle cx="130" cy="72" r="9.5" fill="${P.k}"/><line x1="130" y1="63" x2="130" y2="40" stroke="${P.k}" stroke-width="2.4"/><line x1="122" y1="48" x2="138" y2="48" stroke="${P.k}" stroke-width="2.4"/>`),
+    mon_73: raw(`<line x1="94" y1="80" x2="166" y2="80" stroke="${P.k}" stroke-width="2.2"/><path d="M111,80 L111,54 A19,19 0 0,1 149,54 L149,80" fill="none" stroke="${P.k}" stroke-width="2.2"/>`),
+    cem_74_1: raw(`<rect x="82" y="34" width="96" height="52" fill="${P.wh}" stroke="${P.k}" stroke-width="1.6"/><g stroke="${P.k}" stroke-width="1.6"><line x1="106" y1="43" x2="106" y2="57"/><line x1="101" y1="48" x2="111" y2="48"/><line x1="154" y1="43" x2="154" y2="57"/><line x1="149" y1="48" x2="159" y2="48"/><line x1="130" y1="62" x2="130" y2="76"/><line x1="125" y1="67" x2="135" y2="67"/></g>`),
+    cem_74_2: raw(`<rect x="82" y="34" width="96" height="52" fill="${P.gf}" stroke="${P.k}" stroke-width="1.6"/><g stroke="${P.k}" stroke-width="1.6"><line x1="106" y1="43" x2="106" y2="57"/><line x1="101" y1="48" x2="111" y2="48"/><line x1="154" y1="43" x2="154" y2="57"/><line x1="149" y1="48" x2="159" y2="48"/><line x1="130" y1="62" x2="130" y2="76"/><line x1="125" y1="67" x2="135" y2="67"/></g>`),
+    cattle_75: raw(`<rect x="84" y="36" width="92" height="48" fill="${P.wh}" stroke="${P.k}" stroke-width="1.6" stroke-dasharray="6 3"/><line x1="108" y1="53" x2="118" y2="67"/><line x1="118" y1="53" x2="108" y2="67"/><line x1="142" y1="53" x2="152" y2="67"/><line x1="152" y1="53" x2="142" y2="67"/>`),
+    cont_213_1: raw(`<path d="M25,75 Q85,35 135,55 T235,45" fill="none" stroke="${P.br}" stroke-width="2.8"/><text x="130" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="${P.br}">100</text>`),
+    cont_213_2: raw(`<path d="M25,75 Q95,38 150,58 T235,42" fill="none" stroke="${P.br}" stroke-width="1.4"/>`),
+    cont_213_3: raw(`<path d="M25,72 Q95,40 155,58 T235,44" fill="none" stroke="${P.br}" stroke-width="1.4" stroke-dasharray="16 5"/>`),
+    berg_213_6: raw(`<path d="M40,55 Q130,35 220,55" fill="none" stroke="${P.br}" stroke-width="1.6"/><line x1="130" y1="45" x2="130" y2="57" stroke="${P.br}" stroke-width="1.8"/>`),
+    spot_215: raw(`<circle cx="105" cy="60" r="2.8" fill="${P.k}"/><text x="115" y="65" font-size="15" font-weight="700" fill="${P.k}">161,5</text>`),
+    rock_221: raw(`<polygon points="116,68 124,48 134,54 132,68" fill="${P.br}"/><text x="142" y="65" font-size="14" font-weight="700" fill="${P.br}">3</text>`),
+    pit_222_1: raw(`<circle cx="122" cy="60" r="15" fill="none" stroke="${P.br}" stroke-width="1.6"/><line x1="122" y1="45" x2="122" y2="51" stroke="${P.br}" stroke-width="1.5"/><line x1="137" y1="60" x2="131" y2="60" stroke="${P.br}" stroke-width="1.5"/><line x1="122" y1="75" x2="122" y2="69" stroke="${P.br}" stroke-width="1.5"/><line x1="107" y1="60" x2="113" y2="60" stroke="${P.br}" stroke-width="1.5"/><text x="145" y="65" font-size="14" font-weight="700" fill="${P.br}">5</text>`),
+    mound_222_2: raw(`<circle cx="122" cy="60" r="13" fill="none" stroke="${P.br}" stroke-width="1.6"/><line x1="122" y1="47" x2="122" y2="40" stroke="${P.br}" stroke-width="1.5"/><line x1="135" y1="60" x2="142" y2="60" stroke="${P.br}" stroke-width="1.5"/><line x1="122" y1="73" x2="122" y2="80" stroke="${P.br}" stroke-width="1.5"/><line x1="109" y1="60" x2="102" y2="60" stroke="${P.br}" stroke-width="1.5"/><text x="148" y="65" font-size="14" font-weight="700" fill="${P.br}">5</text>`),
+    rav_236_1: raw(`<path d="M40,42 Q120,46 215,58" fill="none" stroke="${P.br}" stroke-width="1.6"/><path d="M40,78 Q120,72 215,62" fill="none" stroke="${P.br}" stroke-width="1.6"/>${ticks(65,165,44,8,30,P.br)}${ticks(65,165,75,-8,30,P.br)}`),
+    rav_236_2: raw(`<path d="M35,62 Q100,45 160,64 T225,55" fill="none" stroke="${P.br}" stroke-width="1.6"/>${ticks(60,190,52,12,26,P.br)}`),
+    cliff_237_1: raw(`<path d="M25,52 Q130,38 235,54" fill="none" stroke="${P.br}" stroke-width="1.8"/>${ticks(45,205,47,12,25,P.br)}<text x="130" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="${P.br}">21</text>`)
+  };
+
+  // Функция одиночного SVG-холста с защитой от неверного ключа
+  const singleSvg = (key) => {
+    if (!SYMBOLS[key]) console.error('Missing SVG key:', key);
+    return svg(SYMBOLS[key] || '');
+  };
+
+  // =========================================================================
+  // БАЗА ВОПРОСОВ ПО 5 КАТЕГОРИЯМ
+  // =========================================================================
+  const Q_DEFAULT = 'Что обозначает этот условный знак на топографической карте?';
+  const Q_CHAR = 'Как правильно прочитать характеристику на этом условном знаке?';
+
+  const SINGLE_ITEMS = [
+    // 1. Дороги и тропы
+    ['Дороги и тропы', '№ 105', 'road_105', Q_DEFAULT, 'Автомагистраль (автострада)', ['Усовершенствованное шоссе', 'Шоссе с покрытием', 'Улучшенная грунтовая дорога']],
+    ['Дороги и тропы', '№ 106', 'road_106', Q_DEFAULT, 'Автомобильная дорога с усовершенствованным покрытием (усовершенствованное шоссе)', ['Автомагистраль', 'Шоссе с переходным покрытием', 'Улучшенная грунтовая дорога']],
+    ['Дороги и тропы', '№ 107', 'road_107', Q_DEFAULT, 'Автомобильная дорога с покрытием (шоссе)', ['Усовершенствованное шоссе', 'Улучшенная грунтовая дорога', 'Лежневая дорога']],
+    ['Дороги и тропы', '№ 108', 'road_108', Q_DEFAULT, 'Улучшенная грунтовая дорога (автомобильная дорога без покрытия)', ['Шоссе с гравийным покрытием', 'Просёлочная грунтовая дорога', 'Узкоколейная железная дорога']],
+    ['Дороги и тропы', '№ 108 (труднопроезжий)', 'road_108_hard', Q_DEFAULT, 'Труднопроезжий участок улучшенной грунтовой дороги', ['Строящаяся автодорога', 'Подземный туннель', 'Мост через реку']],
+    ['Дороги и тропы', '№ 109', 'road_109', Q_DEFAULT, 'Автомобильная дорога с деревянным покрытием (лежневая / бревенчатая)', ['Узкоколейная железная дорога', 'Двухпутная железная дорога', 'Грунтовая дорога по дамбе']],
+    ['Дороги и тропы', '№ 110', 'road_110', Q_DEFAULT, 'Грунтовая просёлочная дорога', ['Полевая или лесная дорога', 'Пешеходная тропа', 'Каменная стена']],
+    ['Дороги и тропы', '№ 110 (труднопроезжий)', 'road_110_hard', Q_DEFAULT, 'Труднопроезжий участок грунтовой просёлочной дороги', ['Переход дороги в тропу', 'Зимник по болоту', 'Граница лесничества']],
+    ['Дороги и тропы', '№ 111', 'road_111', Q_DEFAULT, 'Полевая или лесная дорога', ['Грунтовая просёлочная дорога', 'Пешеходная тропа', 'Узкая лесная просека']],
+    ['Дороги и тропы', '№ 112 (по болоту)', 'road_112_swamp', Q_DEFAULT, 'Зимняя дорога (зимник / автозимник), проходящая по болоту', ['Улучшенная грунтовая дорога', 'Канал осушительный', 'Лежневая дорога']],
+    ['Дороги и тропы', '№ 112 (по льду)', 'road_112_ice', Q_DEFAULT, 'Зимняя дорога (зимник), проходящая по льду озера или реки', ['Паромная переправа', 'Брод', 'Фарватер судоходства']],
+    ['Дороги и тропы', '№ 114', 'road_114', Q_DEFAULT, 'Пешеходная тропа', ['Полевая или лесная дорога', 'Просёлочная дорога', 'Контур луга']],
+    ['Дороги и тропы', '№ 114 (мостик)', 'road_114_br', Q_DEFAULT, 'Пешеходный мост на тропе', ['Брод на тропе', 'Плотина', 'Водопад']],
+    ['Дороги и тропы', '№ 115.2', 'road_115_2', Q_DEFAULT, 'Строящаяся автомобильная дорога с усовершенствованным покрытием', ['Лежневая дорога', 'Автомагистраль', 'Двухпутная железная дорога']],
+    ['Дороги и тропы', '№ 115.4', 'road_115_4', Q_DEFAULT, 'Строящаяся автомобильная дорога без покрытия (грунтовая)', ['Улучшенная грунтовая дорога', 'Широкая просека', 'Узкоколейная железная дорога']],
+    ['Дороги и тропы', '№ 116 (насыпь)', 'road_116_emb', Q_DEFAULT, 'Участок автомобильной дороги на насыпи', ['Участок дороги в выемке', 'Обсадка деревьев вдоль дороги', 'Лежневая дорога']],
+    ['Дороги и тропы', '№ 116 (выемка)', 'road_116_cut', Q_DEFAULT, 'Участок автомобильной дороги в выемке', ['Участок дороги на насыпи', 'Овраг вдоль дороги', 'Транспортная развязка']],
+    ['Дороги и тропы', '№ 119.1', 'road_119_1', Q_DEFAULT, 'Стоянка автотранспорта', ['Автозаправочная станция (АЗС)', 'Пост ГАИ', 'Павильон остановки']],
+    ['Дороги и тропы', '№ 120.2', 'road_120_2', Q_DEFAULT, 'Километровый знак (столб или камень)', ['Высота насыпи в метрах', 'Ширина дороги', 'Номер дороги']],
+    ['Дороги и тропы', '№ 124 (обсадки)', 'road_124_trees', Q_DEFAULT, 'Обсадки (ряды деревьев вдоль дороги)', ['Линия связи вдоль дороги', 'ЛЭП на деревянных столбах', 'Каменная стена']],
+    ['Дороги и тропы', '№ 125', 'road_125', Q_DEFAULT, 'Грунтовая дорога, проходящая по дамбе', ['Лежневая дорога', 'Мост на сваях', 'Узкоколейная железная дорога']],
+    ['Дороги и тропы', '№ 128', 'road_128', Q_DEFAULT, 'Граница смены материала дорожного покрытия', ['Железнодорожный переезд', 'Граница областей', 'Водопропускная труба']],
+    ['Дороги и тропы', '№ 156', 'br_156', Q_DEFAULT, 'Мост через незначительное препятствие (длиной 3 м и менее) или водопропускная труба', ['Крупный железобетонный мост', 'Брод', 'Плотина']],
+    ['Дороги и тропы', '№ 157-158', 'br_157', Q_DEFAULT, 'Мост через реку (не выражающийся или выражающийся в масштабе карты)', ['Плотина проезжая', 'Паромная переправа', 'Брод']],
+    ['Дороги и тропы', '№ 122.2', 'road_122_2', Q_DEFAULT, 'Путепровод (пересечение автодороги и железной дороги в разных уровнях)', ['Железнодорожный переезд на одном уровне', 'Железнодорожная станция', 'Туннель']],
+    ['Дороги и тропы', '№ 122.3', 'road_122_3', Q_DEFAULT, 'Пересечение автодороги и железной дороги на одном уровне (переезд)', ['Путепровод в разных уровнях', 'Эстакада', 'Тупик']],
+    ['Дороги и тропы', '№ 153', 'ford_153', Q_DEFAULT, 'Брод через реку', ['Паромная переправа', 'Подводный газопровод', 'Деревянный мост']],
+    ['Дороги и тропы', '№ 155', 'ferry_155', Q_DEFAULT, 'Паромная переправа', ['Железобетонный мост', 'Шлюз на канале', 'Водомерный пост']],
+    ['Дороги и тропы', '№ 163.1', 'br_163_d', Q_CHAR, 'Деревянный мост: длина 32 м, ширина 6 м, грузоподъёмность 10 т', ['Двухъярусный мост, длина 32 м, глубина 6 м', 'Дорога местного значения, 32 км', 'Железобетонный мост длиной 32 м']],
+    ['Дороги и тропы', '№ 163.1 (ЖБ)', 'br_163_jb', Q_CHAR, 'Железобетонный мост: длина 45 м, ширина 8 м, грузоподъёмность 60 т', ['Железнодорожный мост длиной 45 м', 'Жилой барак у моста', 'Каменный мост высотой 8 м']],
+    ['Дороги и тропы', '№ 106 (характеристика)', 'road_106_char', Q_CHAR, 'Ширина проезжей части 8 м, ширина земляного полотна 12 м, покрытие — асфальтобетон', ['Длина участка 8 км, нагрузка 12 т, категория А', '8 полос движения, высота насыпи 12 м', '8 мостов на участке 12 км']],
+    ['Дороги и тропы', '№ 107 (Г/Щ)', 'road_107_char', Q_CHAR, 'Ширина проезжей части 6 м, земляного полотна 10 м, покрытие — гравий', ['Грунтовая дорога шириной 6 м', 'Гать деревянная длиной 10 км', 'Главная дорога категории Г']],
+    ['Дороги и тропы', '№ 122 (совмещение)', 'road_122_par', Q_DEFAULT, 'Совмещённое изображение рядом идущих железной и автомобильной дорог', ['Двухъярусный мост', 'Станционные пути', 'Автомагистраль']],
+    ['Дороги и тропы', '№ 120.1', 'road_120_1', Q_DEFAULT, 'Номер автомобильной дороги (Р — республиканского, А — общегосударственного значения)', ['Километровый столб', 'Пост ГАИ', 'Стоянка автотранспорта']],
+    ['Дороги и тропы', '№ 124 (связь + обсадка)', 'road_124_comm', Q_DEFAULT, 'Линия связи, совмещённая с рядом обсадки деревьев вдоль дороги', ['ЛЭП на металлических опорах', 'Каменная стена с башнями', 'Газопровод']],
+    ['Дороги и тропы', '№ 153 (1 линия)', 'ford_153_1l', Q_DEFAULT, 'Брод через реку или ручей, изображаемый в одну линию', ['Мост через ручей', 'Плотина', 'Паромная переправа']],
+    ['Дороги и тропы', '№ 127', 'road_127', Q_DEFAULT, 'Каменная, кирпичная стена или металлическая ограда вдоль дороги', ['Насыпь дороги', 'Обсадка деревьев', 'Съезды в поле']],
+    ['Дороги и тропы', '№ 119.3', 'road_119_3', Q_DEFAULT, 'Съезды и въезды на автомобильных дорогах', ['Километровые столбы', 'Водопропускные трубы', 'Мосты']],
+    ['Дороги и тропы', '№ 162', 'br_162', Q_DEFAULT, 'Наплавной (понтонный) мост', ['Капитальный железобетонный мост', 'Паромная переправа', 'Плотина']],
+
+    // 2. Ж/д и линейные ориентиры
+    ['Ж/д и линейные ориентиры', '№ 90.1', 'rw_90_1', Q_DEFAULT, 'Железная дорога однопутная', ['Железная дорога двухпутная', 'Узкоколейная железная дорога', 'Электрифицированная однопутная ж/д']],
+    ['Ж/д и линейные ориентиры', '№ 90.2', 'rw_90_2', Q_DEFAULT, 'Железная дорога двухпутная', ['Железная дорога однопутная', 'Железная дорога трёхпутная', 'Электрифицированная однопутная ж/д']],
+    ['Ж/д и линейные ориентиры', '№ 90.3', 'rw_90_3', Q_DEFAULT, 'Железная дорога трёхпутная', ['Железная дорога двухпутная', 'Узкоколейная железная дорога', 'Трамвайная линия']],
+    ['Ж/д и линейные ориентиры', '№ 91.1', 'rw_91_1', Q_DEFAULT, 'Электрифицированная однопутная железная дорога', ['Неэлектрифицированная двухпутная ж/д', 'Железная дорога с линией связи', 'Километровый знак']],
+    ['Ж/д и линейные ориентиры', '№ 91.2', 'rw_91_2', Q_DEFAULT, 'Электрифицированная двухпутная железная дорога', ['Электрифицированная однопутная ж/д', 'Неэлектрифицированная трёхпутная ж/д', 'Строящаяся железная дорога']],
+    ['Ж/д и линейные ориентиры', '№ 91.3', 'rw_91_3', Q_DEFAULT, 'Электрифицированная трёхпутная железная дорога', ['Неэлектрифицированная трёхпутная ж/д', 'Электрифицированная двухпутная ж/д', 'Станционные пути']],
+    ['Ж/д и линейные ориентиры', '№ 93', 'rw_93', Q_DEFAULT, 'Узкоколейная железная дорога (УЖД)', ['Лежневая автодорога', 'Полотно разобранной железной дороги', 'Трамвайная линия']],
+    ['Ж/д и линейные ориентиры', '№ 93 (станция)', 'rw_93_st', Q_DEFAULT, 'Станция или разъезд на узкоколейной железной дороге', ['Дом лесника', 'Блокпост ширококолейной ж/д', 'Мост на лежневой дороге']],
+    ['Ж/д и линейные ориентиры', '№ 94', 'rw_94', Q_DEFAULT, 'Трамвайная линия', ['Узкоколейная железная дорога', 'ЛЭП на деревянных столбах', 'Лёгкое ограждение']],
+    ['Ж/д и линейные ориентиры', '№ 96.1', 'rw_96_1', Q_DEFAULT, 'Железнодорожная станция (главное здание сбоку путей)', ['Платформа / остановочный пункт', 'Блокпост', 'Погрузочная площадка']],
+    ['Ж/д и линейные ориентиры', '№ 96.2', 'rw_96_2', Q_DEFAULT, 'Железнодорожная станция (главное здание между путями)', ['Железнодорожный мост', 'Путепровод', 'Тупик']],
+    ['Ж/д и линейные ориентиры', '№ 96.3', 'rw_96_3', Q_DEFAULT, 'Железнодорожная станция (расположение главного здания неизвестно)', ['Железнодорожный мост', 'Пост при переезде', 'Насыпь']],
+    ['Ж/д и линейные ориентиры', '№ 97.1', 'rw_97_1', Q_DEFAULT, 'Разъезд, платформа, обгонный или остановочный пункт', ['Узловая железнодорожная станция', 'Погрузочная площадка', 'Вокзал']],
+    ['Ж/д и линейные ориентиры', '№ 97.2', 'rw_97_2', Q_DEFAULT, 'Блокпост или путевой пост', ['Железнодорожная станция', 'Платформа с белой серединкой', 'Пост при переезде с автодорогой']],
+    ['Ж/д и линейные ориентиры', '№ 97.3', 'rw_97_3', Q_DEFAULT, 'Пост (будка) при охраняемом железнодорожном переезде', ['Километровый столб', 'Семафор', 'Водомерный пост']],
+    ['Ж/д и линейные ориентиры', '№ 98.1', 'rw_98_1', Q_DEFAULT, 'Погрузочно-разгрузочная площадка', ['Пассажирская платформа', 'Насыпь', 'Вокзал']],
+    ['Ж/д и линейные ориентиры', '№ 100.2 (насыпь ж/д)', 'rw_100_emb', Q_DEFAULT, 'Участок железной дороги на насыпи', ['Участок железной дороги в выемке', 'Узкоколейная железная дорога', 'Эстакада']],
+    ['Ж/д и линейные ориентиры', '№ 100.2 (выемка ж/д)', 'rw_100_cut', Q_DEFAULT, 'Участок железной дороги в выемке', ['Участок железной дороги на насыпи', 'Станционные пути', 'Туннель']],
+    ['Ж/д и линейные ориентиры', '№ 101', 'rw_101', Q_DEFAULT, 'Полотно разобранной железной дороги', ['Строящаяся железная дорога', 'Ограждение из колючей проволоки', 'Газопровод']],
+    ['Ж/д и линейные ориентиры', '№ 102.1', 'rw_102_1', Q_DEFAULT, 'Строящаяся ширококолейная железная дорога', ['Разобранная железная дорога', 'Полевая дорога', 'Автомагистраль']],
+    ['Ж/д и линейные ориентиры', '№ 102.2', 'rw_102_2', Q_DEFAULT, 'Строящаяся узкоколейная железная дорога', ['Разобранная железная дорога', 'Лежневая дорога', 'Пешеходная тропа']],
+    ['Ж/д и линейные ориентиры', '№ 76', 'comm_76', Q_DEFAULT, 'Линия связи (телефонная, телеграфная, радиотрансляционная)', ['ЛЭП на деревянных столбах (< 14 м)', 'ЛЭП на металлических опорах (>= 14 м)', 'Подземный водопровод']],
+    ['Ж/д и линейные ориентиры', '№ 78', 'lep_78', Q_DEFAULT, 'Линия электропередачи (ЛЭП) на деревянных опорах или ж/б столбах высотой менее 14 м', ['ЛЭП на металлических опорах высотой 14 м и более', 'Линия связи', 'Наземный газопровод']],
+    ['Ж/д и линейные ориентиры', '№ 79', 'lep_79', Q_DEFAULT, 'Линия электропередачи (ЛЭП) на металлических или ж/б опорах высотой 14 м и более', ['ЛЭП на деревянных столбах (< 14 м)', 'Линия связи', 'Железная дорога']],
+    ['Ж/д и линейные ориентиры', '№ 80', 'lep_80', Q_DEFAULT, 'Несколько рядом идущих линий электропередачи (2 ЛЭП на раздельных опорах)', ['Однопутная железная дорога', 'Линия связи', 'Газопровод в две нитки']],
+    ['Ж/д и линейные ориентиры', '№ 81.1', 'pipe_81_1', Q_DEFAULT, 'Нефтепровод наземный', ['Газопровод наземный', 'Нефтепровод подземный', 'Водопровод наземный']],
+    ['Ж/д и линейные ориентиры', '№ 81.2', 'pipe_81_2', Q_DEFAULT, 'Нефтепровод подземный или подводный', ['Нефтепровод наземный', 'Газопровод подземный', 'Водопровод подземный']],
+    ['Ж/д и линейные ориентиры', '№ 82.1', 'pipe_82_1', Q_DEFAULT, 'Газопровод наземный', ['Нефтепровод наземный', 'Газопровод подземный', 'Водопровод наземный']],
+    ['Ж/д и линейные ориентиры', '№ 82.2', 'pipe_82_2', Q_DEFAULT, 'Газопровод подземный или подводный', ['Газопровод наземный', 'Нефтепровод подземный', 'Водопровод подземный']],
+    ['Ж/д и линейные ориентиры', '№ 175.1', 'pipe_175_1', Q_DEFAULT, 'Водопровод наземный', ['Водопровод подземный', 'Газопровод наземный', 'Канал шириной менее 3 м']],
+    ['Ж/д и линейные ориентиры', '№ 175.2', 'pipe_175_2', Q_DEFAULT, 'Водопровод подземный', ['Водопровод наземный', 'Пересыхающий ручей', 'Газопровод подземный']],
+    ['Ж/д и линейные ориентиры', '№ 88', 'wall_88', Q_DEFAULT, 'Каменная, кирпичная стена или металлическая ограда', ['Деревянный забор или колючая проволока', 'Узкоколейная железная дорога', 'Полотно разобранной ж/д']],
+    ['Ж/д и линейные ориентиры', '№ 89', 'fence_89', Q_DEFAULT, 'Лёгкое ограждение (деревянный забор, изгородь, колючая проволока)', ['Каменная или кирпичная стена', 'Контур пашни', 'Просека в лесу']],
+    ['Ж/д и линейные ориентиры', '№ 313', 'bound_313', Q_DEFAULT, 'Граница краёв, областей и республик', ['Граница государственного заповедника', 'Просека в лесу', 'Полевая дорога']],
+    ['Ж/д и линейные ориентиры', '№ 315', 'bound_315', Q_DEFAULT, 'Граница государственного заповедника или национального парка', ['Граница области', 'Лесная просека', 'Пешеходная тропа']],
+
+    // 3. Гидрография и болота
+    ['Гидрография и болота', '№ 129', 'shore_129', Q_DEFAULT, 'Постоянная и определённая береговая линия', ['Непостоянная береговая линия пересыхающего озера', 'Неопределённая береговая линия на болоте', 'Канал']],
+    ['Гидрография и болота', '№ 130.1', 'shore_130_1', Q_DEFAULT, 'Непостоянная береговая линия (пересыхающих рек и озёр)', ['Постоянная береговая линия', 'Непроходимое болото', 'Полоса разлива']],
+    ['Гидрография и болота', '№ 130.2', 'shore_130_2', Q_DEFAULT, 'Неопределённая береговая линия (озеро или река на болоте, в плавнях)', ['Укреплённый берег', 'Канал шириной более 15 м', 'Плотина']],
+    ['Гидрография и болота', '№ 133.1', 'shore_133_1', Q_DEFAULT, 'Обрывистый берег без пляжа (проход вдоль воды невозможен)', ['Обрывистый берег с пляжем', 'Укреплённая набережная', 'Пологий песчаный берег']],
+    ['Гидрография и болота', '№ 133.2', 'shore_133_2', Q_DEFAULT, 'Обрывистый берег с пляжем, не выражающимся в масштабе карты', ['Обрывистый берег без пляжа', 'Дамба вдоль реки', 'Насыпь дороги']],
+    ['Гидрография и болота', '№ 134.1', 'riv_134_1', Q_DEFAULT, 'Постоянная река или ручей шириной менее 5 м (на 1:25 000 и 1:50 000)', ['Пересыхающая река или ручей', 'Мелиоративный канал (< 3 м)', 'Сухая канава']],
+    ['Гидрография и болота', '№ 134.3', 'riv_134_3', Q_DEFAULT, 'Постоянная река, выражающаяся в масштабе карты (шириной более 15 м для 1:25 000)', ['Крупный прямолинейный канал', 'Полоса разлива реки', 'Проходимое болото']],
+    ['Гидрография и болота', '№ 135.1', 'riv_135_1', Q_DEFAULT, 'Пересыхающая река или ручей (изображаемые в одну линию)', ['Постоянный лесной ручей', 'Подземный водопровод', 'Тропа по болоту']],
+    ['Гидрография и болота', '№ 135.2', 'riv_135_2', Q_DEFAULT, 'Пересыхающая река, изображаемая в две линии', ['Постоянная судоходная река', 'Канал строящийся', 'Дамба']],
+    ['Гидрография и болота', '№ 136.1', 'riv_136_1', Q_DEFAULT, 'Подземный или пропадающий участок реки (уходящий в карст/грунт)', ['Брод через реку', 'Порог на реке', 'Плотина']],
+    ['Гидрография и болота', '№ 137', 'rapids_137', Q_DEFAULT, 'Порог или водопад на реке', ['Деревянный мост', 'Брод', 'Паромная переправа']],
+    ['Гидрография и болота', '№ 138', 'nav_138', Q_DEFAULT, 'Начало регулярного судоходства', ['Плотина непроезжая', 'Брод', 'Шлюз']],
+    ['Гидрография и болота', '№ 139', 'wl_139', Q_DEFAULT, 'Отметка уреза воды (высота уровня воды над уровнем моря в метрах)', ['Глубина реки в метрах', 'Скорость течения в м/с', 'Номер километра реки']],
+    ['Гидрография и болота', '№ 140', 'flow_140', Q_DEFAULT, 'Направление и скорость течения реки (в м/с)', ['Глубина фарватера', 'Ширина реки', 'Отметка уреза воды']],
+    ['Гидрография и болота', '№ 141', 'riv_141', Q_CHAR, 'Ширина реки 170 м, глубина 1,7 м, грунт дна песчаный (П)', ['Скорость течения и высота берега', 'Длина и ширина моста', 'Отметка уровня воды над уровнем моря']],
+    ['Гидрография и болота', '№ 142', 'wpost_142', Q_DEFAULT, 'Водомерный пост или футшток', ['Главный колодец', 'Родник', 'Артезианская скважина']],
+    ['Гидрография и болота', '№ 143', 'canal_143', Q_DEFAULT, 'Канал или мелиоративная канава с водой (шириной менее 3 м)', ['Естественный лесной ручей', 'Сухая канава', 'Подземный водопровод']],
+    ['Гидрография и болота', '№ 145', 'canal_145', Q_DEFAULT, 'Канал шириной от 5 до 15 м (на 1:25 000) / от 5 до 30 м (на 1:50 000)', ['Естественная извилистая река', 'Сухая канава', 'Водопровод']],
+    ['Гидрография и болота', '№ 151', 'bank_151', Q_DEFAULT, 'Деревья и кусты вдоль рек, каналов и канав', ['Обсадка вдоль шоссе', 'Фруктовый сад', 'Болото с кочками']],
+    ['Гидрография и болота', '№ 152.1', 'ditch_152', Q_DEFAULT, 'Сухая канава (осушительная, противопожарная, граничная, ров)', ['Действующий канал с водой', 'Грунтовая просёлочная дорога', 'Горизонталь рельефа']],
+    ['Гидрография и болота', '№ 167', 'dam_167', Q_DEFAULT, 'Плотина проезжая', ['Обычный мост', 'Брод', 'Паромная переправа']],
+    ['Гидрография и болота', '№ 168', 'dam_168', Q_DEFAULT, 'Плотина непроезжая', ['Плотина проезжая', 'Порог', 'Брод']],
+    ['Гидрография и болота', '№ 170-171', 'levee_170', Q_DEFAULT, 'Река или канал, обвалованные дамбами с двух сторон', ['Река в глубоком овраге', 'Пересыхающая река', 'Укреплённый берег']],
+    ['Гидрография и болота', '№ 174', 'flood_174', Q_DEFAULT, 'Площади разливов рек и участки, затопляемые в период дождей (более 2 месяцев)', ['Пески ровные', 'Болото непроходимое', 'Кочковатая поверхность']],
+    ['Гидрография и болота', '№ 179', 'well_179', Q_DEFAULT, 'Колодец', ['Родник (ключ)', 'Артезианский колодец', 'Главный колодец']],
+    ['Гидрография и болота', '№ 180', 'well_180', Q_DEFAULT, 'Главный колодец (с большой наполняемостью)', ['Обычный колодец', 'Артезианский колодец', 'Родник (ключ)']],
+    ['Гидрография и болота', '№ 183', 'well_183', Q_DEFAULT, 'Артезианский колодец или артезианская скважина', ['Главный колодец', 'Родник (ключ)', 'Водомерный пост']],
+    ['Гидрография и болота', '№ 186', 'spring_186', Q_DEFAULT, 'Источник (ключ, родник)', ['Колодец', 'Начало судоходства', 'Канал']],
+    ['Гидрография и болота', '№ 187', 'spring_187', Q_DEFAULT, 'Оборудованный источник (благоустроенный родник)', ['Главный колодец', 'Артезианская скважина', 'Водомерный пост']],
+    ['Гидрография и болота', '№ 271', 'swamp_271', Q_DEFAULT, 'Болото непроходимое или труднопроходимое', ['Болото проходимое', 'Заболоченность', 'Озеро']],
+    ['Гидрография и болота', '№ 272', 'swamp_272', Q_DEFAULT, 'Болото проходимое', ['Болото непроходимое', 'Озеро', 'Сплошные заросли кустарника']],
+    ['Гидрография и болота', '№ 271.1', 'swamp_271_1', Q_DEFAULT, 'Травянистое болото (осоковое, пушицевое)', ['Моховое болото', 'Камышовое болото', 'Сухой луг']],
+    ['Гидрография и болота', '№ 271.2', 'swamp_271_2', Q_DEFAULT, 'Моховое болото (сфагновое болото)', ['Травянистое болото', 'Камышовое и тростниковое болото', 'Вырубка на болоте']],
+    ['Гидрография и болота', '№ 271.3', 'swamp_271_3', Q_DEFAULT, 'Камышовое и тростниковое болото', ['Моховое болото', 'Травянистое болото', 'Полоса разлива реки']],
+    ['Гидрография и болота', '№ 267', 'reed_267', Q_DEFAULT, 'Камышовые и тростниковые заросли', ['Высокотравная луговая растительность', 'Моховая растительность', 'Кустарнички']],
+    ['Гидрография и болота', '№ 268.3', 'wet_268_3', Q_DEFAULT, 'Заболоченность (отдельные сырые участки грунта)', ['Непроходимое болото', 'Полоса разлива', 'Пески ровные']],
+    ['Гидрография и болота', '№ 268.1', 'wet_268_1', Q_DEFAULT, 'Мочажинка с травянистой растительностью (небольшой мокрый участок < 10 мм²)', ['Родник', 'Колодец', 'Яма']],
+
+    // 4. Лес, растительность и грунты (с исправленными кустарниками и кустарничками)
+    ['Лес, растительность и грунты', '№ 238', 'cont_238', Q_DEFAULT, 'Чётко определяемый на местности контур угодья (растительного покрова или грунта)', ['Пешеходная тропа', 'Граница заповедника', 'Полевая дорога']],
+    ['Лес, растительность и грунты', '№ 240.1', 'for_240_1', Q_DEFAULT, 'Хвойный лес (ель, сосна, пихта, кедр и др.)', ['Лиственный лес', 'Смешанный лес', 'Низкорослый (карликовый) лес']],
+    ['Лес, растительность и грунты', '№ 240.2', 'for_240_2', Q_DEFAULT, 'Лиственный лес (берёза, осина, дуб, клён и др.)', ['Хвойный лес', 'Смешанный лес', 'Фруктовый сад']],
+    ['Лес, растительность и грунты', '№ 240.3', 'for_240_3', Q_DEFAULT, 'Смешанный лес (ни одна из пород не превышает 80% древостоя)', ['Хвойный лес', 'Редколесье', 'Отдельная роща-ориентир']],
+    ['Лес, растительность и грунты', '№ 240 (дробь)', 'for_240_frac', Q_CHAR, '25 м — высота деревьев, 0,30 м — толщина стволов, 6 м — расстояние между деревьями', ['Возраст, диаметр кроны и номер квартала', 'Высота над уровнем моря, уклон и ширина просеки', 'Количество пород и густота подлеска']],
+    ['Лес, растительность и грунты', '№ 239.2', 'for_239_2', Q_DEFAULT, 'Участки леса на оползнях и карстовых провалах', ['Бурелом', 'Вырубленный лес', 'Горелый лес']],
+    ['Лес, растительность и грунты', '№ 241', 'belt_241', Q_DEFAULT, 'Узкая полоса леса или защитное лесонасаждение (лесополоса)', ['Узкая полоса кустарников', 'Обсадка из одиночных деревьев вдоль дороги', 'Каменная стена']],
+    ['Лес, растительность и грунты', '№ 242', 'kolok_242', Q_DEFAULT, 'Небольшая площадь леса (колок), не выражающаяся в масштабе карты и не являющаяся ориентиром', ['Отдельное дерево-ориентир', 'Курган', 'Пруд']],
+    ['Лес, растительность и грунты', '№ 243.1', 'grove_243_1', Q_DEFAULT, 'Отдельная хвойная роща, не выражающаяся в масштабе карты, имеющая значение ориентира', ['Отдельное хвойное дерево-ориентир', 'Хвойный лесной массив', 'Кладбище с деревьями']],
+    ['Лес, растительность и грунты', '№ 243.2', 'grove_243_2', Q_DEFAULT, 'Отдельная лиственная роща, не выражающаяся в масштабе карты, имеющая значение ориентира', ['Отдельное лиственное дерево-ориентир', 'Фруктовый сад', 'Небольшая площадь леса не ориентир']],
+    ['Лес, растительность и грунты', '№ 243.3', 'grove_243_3', Q_DEFAULT, 'Отдельная смешанная роща, не выражающаяся в масштабе карты, имеющая значение ориентира', ['Смешанный лесной массив', 'Заросли кустарников', 'Пасека']],
+    ['Лес, растительность и грунты', '№ 244.1', 'tree_244_1', Q_DEFAULT, 'Отдельно стоящее хвойное дерево, имеющее значение ориентира', ['Отдельная хвойная роща', 'Отдельно стоящее лиственное дерево', 'Вышка лёгкого типа']],
+    ['Лес, растительность и грунты', '№ 244.2', 'tree_244_2', Q_DEFAULT, 'Отдельно стоящее лиственное дерево, имеющее значение ориентира', ['Отдельная лиственная роща', 'Отдельный куст', 'Колодец']],
+    ['Лес, растительность и грунты', '№ 245', 'tree_245', Q_DEFAULT, 'Отдельные деревья, не имеющие значения ориентиров', ['Колодцы', 'Ямы', 'Фруктовый сад']],
+    ['Лес, растительность и грунты', '№ 247', 'for_247', Q_DEFAULT, 'Низкорослый (карликовый) лес', ['Высокоствольный спелый лес', 'Поросль леса до 4 м', 'Сплошные заросли кустарника']],
+    ['Лес, растительность и грунты', '№ 248', 'for_248', Q_DEFAULT, 'Поросль леса, лесной питомник или молодые посадки леса высотой до 4 м', ['Взрослый спелый лес', 'Редколесье', 'Вырубка']],
+    ['Лес, растительность и грунты', '№ 249', 'windfall_249', Q_DEFAULT, 'Бурелом (ветровал, повалено более половины деревьев)', ['Вырубленный лес', 'Горелый лес', 'Кустарник']],
+    ['Лес, растительность и грунты', '№ 250.1', 'sparse_250_1', Q_DEFAULT, 'Редкий лес (редколесье)', ['Сплошной лиственный лес', 'Отдельные кусты', 'Фруктовый сад']],
+    ['Лес, растительность и грунты', '№ 250.2', 'sparse_250_2', Q_DEFAULT, 'Редкий низкорослый лес', ['Высокоствольный лес', 'Ягодный сад', 'Сплошной кустарник']],
+    ['Лес, растительность и грунты', '№ 251.1', 'burnt_251_1', Q_DEFAULT, 'Горелый и сухостойный лес (гарь, сухостой)', ['Вырубленный лес', 'Бурелом', 'Редколесье']],
+    ['Лес, растительность и грунты', '№ 251.2', 'cut_251_2', Q_DEFAULT, 'Вырубленный лес (вырубка)', ['Горелый лес', 'Бурелом', 'Кочковатая поверхность']],
+    ['Лес, растительность и грунты', '№ 252.1', 'glade_252_1', Q_DEFAULT, 'Широкая просека в лесу (20 м и более на 1:25 000; 40 м и более на 1:50 000)', ['Узкая квартальная просека', 'Грунтовая дорога в лесу', 'Полотно разобранной ж/д']],
+    ['Лес, растительность и грунты', '№ 252.2', 'glade_252_2', Q_DEFAULT, 'Лесные просеки с номерами лесных кварталов', ['Перекрёсток дорог с километровыми знаками', 'Границы областей', 'Пешеходные тропы']],
+    ['Лес, растительность и грунты', '№ 252.1 (ЛЭП)', 'glade_252_lep', Q_DEFAULT, 'Линия электропередачи (ЛЭП), проложенная по широкой просеке в лесу', ['Железная дорога в лесу', 'Узкоколейная железная дорога', 'Газопровод наземный']],
+    ['Лес, растительность и грунты', '№ 252.3', 'glade_252_3', Q_DEFAULT, 'Лесная дорога, проходящая по узкой просеке', ['Широкая противопожарная просека', 'Пешеходная тропа', 'Железная дорога']],
+    ['Лес, растительность и грунты', '№ 252.4', 'glade_252_4', Q_DEFAULT, 'Линия связи, проходящая по просеке (5 — ширина просеки в метрах)', ['ЛЭП по широкой просеке', 'Газопровод', 'Пешеходная тропа']],
+    ['Лес, растительность и грунты', '№ 253.1', 'bush_253_1', Q_DEFAULT, 'Кустарники отдельные группы', ['Отдельные группы колючих кустарников', 'Кустарнички неколючие', 'Щебёночные и каменистые россыпи']],
+    ['Лес, растительность и грунты', '№ 254', 'bush_254', Q_DEFAULT, 'Отдельные группы колючих кустарников', ['Кустарники отдельные группы', 'Кустарнички колючие', 'Поверхности бугристые']],
+    ['Лес, растительность и грунты', '№ 264 (колючие)', 'shrublet_thorny', Q_DEFAULT, 'Кустарнички колючие', ['Кустарнички неколючие', 'Отдельные группы колючих кустарников', 'Поверхности кочковатые']],
+    ['Лес, растительность и грунты', '№ 264', 'shrublet_plain', Q_DEFAULT, 'Кустарнички неколючие', ['Кустарнички колючие', 'Кустарники отдельные группы', 'Ягодники']],
+    ['Лес, растительность и грунты', '№ 256', 'hedge_256', Q_DEFAULT, 'Узкая полоса кустарников или живая изгородь', ['Узкая полоса леса (лесополоса)', 'Каменная стена', 'Обсадка деревьев']],
+    ['Лес, растительность и грунты', '№ 261', 'orch_261', Q_DEFAULT, 'Фруктовый сад', ['Ягодный сад', 'Редколесье', 'Сплошной кустарник']],
+    ['Лес, растительность и грунты', '№ 263.1', 'berry_263', Q_DEFAULT, 'Ягодный сад (смородина, малина и др.)', ['Фруктовый сад', 'Пашня', 'Пески ровные']],
+    ['Лес, растительность и грунты', '№ 266.1', 'grass_266_1', Q_DEFAULT, 'Луговая травянистая растительность (луг)', ['Высокотравная растительность (> 1 м)', 'Камышовые заросли', 'Пашня']],
+    ['Лес, растительность и грунты', '№ 266.2', 'grass_266_2', Q_DEFAULT, 'Низкотравная влаголюбивая растительность (осока, пушица и т.п.)', ['Высокотравная растительность', 'Камыш и тростник', 'Пашня']],
+    ['Лес, растительность и грунты', '№ 266.3', 'grass_266_3', Q_DEFAULT, 'Высокотравная растительность (высотой более 1 м)', ['Луговая низкая трава', 'Камыш и тростник (синий знак)', 'Моховая растительность']],
+    ['Лес, растительность и грунты', '№ 270.1', 'moss_270_1', Q_DEFAULT, 'Моховая растительность', ['Кочковатая поверхность', 'Вырубка с пнями', 'Поверхность с буграми']],
+    ['Лес, растительность и грунты', '№ 279', 'tuss_279', Q_DEFAULT, 'Кочковатая поверхность (кочки)', ['Пески бугристые', 'Луговая трава', 'Ямы']],
+    ['Лес, растительность и грунты', 'Поясн. 121', 'arable_121', Q_DEFAULT, 'Пашня (распаханное поле)', ['Луговая растительность', 'Вырубка', 'Озеро']],
+    ['Лес, растительность и грунты', '№ 282', 'sand_282', Q_DEFAULT, 'Пески ровные (песчаный грунт)', ['Болото проходимое', 'Полоса разлива реки', 'Каменистые россыпи']],
+    ['Лес, растительность и грунты', '№ 283', 'sand_283', Q_DEFAULT, 'Пески бугристые', ['Кочковатая поверхность', 'Ямы', 'Каменистые россыпи']],
+    ['Лес, растительность и грунты', '№ 280.1', 'scree_280', Q_DEFAULT, 'Каменистые россыпи и щебёночные поверхности', ['Пески ровные', 'Кочковатая поверхность', 'Галечник']],
+    ['Лес, растительность и грунты', '№ 292', 'combo_292', Q_DEFAULT, 'Редкий низкорослый лес с кустарниками по проходимому болоту', ['Густой хвойный лес на сухом грунте', 'Вырубка на непроходимом болоте', 'Фруктовый сад']],
+    ['Лес, растительность и грунты', '№ 294', 'combo_294', Q_DEFAULT, 'Вырубка (или гарь) с молодой порослью леса', ['Спелый хвойный лес', 'Бурелом', 'Луг с кочками']],
+    ['Лес, растительность и грунты', '№ 297', 'combo_297', Q_DEFAULT, 'Луговая растительность с кустарником', ['Непроходимое болото с камышом', 'Редколесье', 'Вырубка']],
+
+    // 5. Базовые ориентиры, строения и рельеф (без геодезических пунктов № 1, 2, 5, 7)
+    ['Ориентиры, строения и рельеф', '№ 9', 'bld_9', Q_DEFAULT, 'Жилое или нежилое строение', ['Разрушенное строение (развалины)', 'Выдающееся огнестойкое здание', 'Отдельный двор']],
+    ['Ориентиры, строения и рельеф', '№ 10', 'bld_10', Q_DEFAULT, 'Выдающееся огнестойкое здание (каменное/кирпичное, ориентир)', ['Разрушенное здание', 'Отдельный двор', 'Трансформаторная подстанция']],
+    ['Ориентиры, строения и рельеф', '№ 11', 'yard_11', Q_DEFAULT, 'Отдельно расположенный двор (усадьба)', ['Загон для скота', 'Разрушенное строение (развалины)', 'Кладбище']],
+    ['Ориентиры, строения и рельеф', '№ 12', 'ruin_12', Q_DEFAULT, 'Разрушенное или полуразрушенное строение (развалины, фундаменты)', ['Жилой отдельный двор', 'Выдающееся огнестойкое здание', 'Загон для скота']],
+    ['Ориентиры, строения и рельеф', '№ 14', 'blk_14', Q_DEFAULT, 'Квартал с преобладанием огнестойких строений (каменных, кирпичных)', ['Квартал с преобладанием деревянных строений', 'Промышленная зона', 'Парк']],
+    ['Ориентиры, строения и рельеф', '№ 15', 'blk_15', Q_DEFAULT, 'Квартал с преобладанием неогнестойких строений (деревянных)', ['Квартал с преобладанием каменных домов', 'Пашня', 'Песчаный пустырь']],
+    ['Ориентиры, строения и рельеф', '№ 36', 'chim_36', Q_DEFAULT, 'Заводская, фабричная или котельная труба', ['Телевизионная башня', 'Водонапорная башня', 'Радиомачта']],
+    ['Ориентиры, строения и рельеф', '№ 37', 'fact_37', Q_DEFAULT, 'Завод, фабрика или мельница с трубой', ['Электроподстанция', 'Водонапорная башня', 'Церковь']],
+    ['Ориентиры, строения и рельеф', '№ 40', 'quarry_40', Q_DEFAULT, 'Карьер (место добычи песка, гравия, камня открытым способом)', ['Террикон (отвал породы)', 'Курган', 'Озеро']],
+    ['Ориентиры, строения и рельеф', '№ 41', 'spoil_41', Q_DEFAULT, 'Террикон или отвал породы', ['Карьер', 'Карстовая воронка', 'Озеро']],
+    ['Ориентиры, строения и рельеф', '№ 43', 'peat_43', Q_DEFAULT, 'Торфоразработки', ['Карьер', 'Кладбище', 'Теплицы']],
+    ['Ориентиры, строения и рельеф', '№ 47', 'gas_47', Q_DEFAULT, 'Бензоколонка или автозаправочная станция (АЗС)', ['Трансформаторная подстанция', 'Колодец с ветряным двигателем', 'Метеостанция']],
+    ['Ориентиры, строения и рельеф', '№ 51', 'sub_51', Q_DEFAULT, 'Электрическая подстанция (трансформаторная / преобразовательная)', ['Радиостанция', 'Метеорологическая станция', 'Здание связи']],
+    ['Ориентиры, строения и рельеф', '№ 54', 'mast_54', Q_DEFAULT, 'Телевизионная, радио- или радиорелейная мачта', ['Телевизионная башня', 'Заводская труба', 'Церковь']],
+    ['Ориентиры, строения и рельеф', '№ 57', 'tower_57', Q_DEFAULT, 'Капитальное сооружение башенного типа (водонапорная башня, силосная башня)', ['Заводская труба', 'Вышка лёгкого типа', 'Радиомачта']],
+    ['Ориентиры, строения и рельеф', '№ 58', 'tower_58', Q_DEFAULT, 'Вышка лёгкого типа (наблюдательная, пожарная, прожекторная)', ['Водонапорная башня', 'Отдельное хвойное дерево', 'Радиомачта']],
+    ['Ориентиры, строения и рельеф', '№ 59', 'mill_59', Q_DEFAULT, 'Водяная мельница или лесопилка', ['Гидроэлектростанция (ГЭС)', 'Плотина', 'Водомерный пост']],
+    ['Ориентиры, строения и рельеф', '№ 62', 'greenh_62', Q_DEFAULT, 'Оранжереи, теплицы или парники', ['Жилые бараки', 'Торфоразработки', 'Загон для скота']],
+    ['Ориентиры, строения и рельеф', '№ 63', 'apiary_63', Q_DEFAULT, 'Пасека (постоянная пасека без жилых строений)', ['Дом лесника', 'Часовня', 'Охотничья вышка']],
+    ['Ориентиры, строения и рельеф', '№ 64', 'corral_64', Q_DEFAULT, 'Загон для скота', ['Разрушенное здание', 'Отдельный двор', 'Кладбище']],
+    ['Ориентиры, строения и рельеф', '№ 65', 'forester_65', Q_DEFAULT, 'Дом лесника (лесной кордон / сторожка)', ['Пасека', 'Отдельный двор', 'Пожарная вышка']],
+    ['Ориентиры, строения и рельеф', '№ 68', 'church_68', Q_DEFAULT, 'Церковь, костёл или кирха', ['Часовня', 'Кладбище', 'Памятник']],
+    ['Ориентиры, строения и рельеф', '№ 71.1', 'chapel_71', Q_DEFAULT, 'Часовня', ['Церковь', 'Кладбище', 'Памятник']],
+    ['Ориентиры, строения и рельеф', '№ 73', 'mon_73', Q_DEFAULT, 'Памятник, монумент, братская могила или отдельная могила-ориентир', ['Километровый столб', 'Церковь', 'Часовня']],
+    ['Ориентиры, строения и рельеф', '№ 74.1', 'cem_74_1', Q_DEFAULT, 'Кладбище (без густой древесной растительности)', ['Кладбище с густой древесной растительностью', 'Церковь', 'Заповедник']],
+    ['Ориентиры, строения и рельеф', '№ 74.2', 'cem_74_2', Q_DEFAULT, 'Кладбище с густой древесной растительностью (лесное кладбище)', ['Кладбище без деревьев', 'Вырубка в лесу', 'Парк']],
+    ['Ориентиры, строения и рельеф', '№ 75', 'cattle_75', Q_DEFAULT, 'Скотомогильник', ['Кладбище', 'Разрушенное строение (развалины)', 'Загон для скота']],
+    ['Ориентиры, строения и рельеф', '№ 213.1', 'cont_213_1', Q_DEFAULT, 'Горизонталь основная утолщённая', ['Горизонталь основная (тонкая)', 'Полугоризонталь', 'Сухая канава']],
+    ['Ориентиры, строения и рельеф', '№ 213.2', 'cont_213_2', Q_DEFAULT, 'Горизонталь основная', ['Горизонталь утолщённая', 'Полугоризонталь', 'Сухая канава']],
+    ['Ориентиры, строения и рельеф', '№ 213.3', 'cont_213_3', Q_DEFAULT, 'Горизонталь дополнительная (полугоризонталь)', ['Горизонталь основная', 'Полевая дорога', 'Сухая канава']],
+    ['Ориентиры, строения и рельеф', '№ 213.6', 'berg_213_6', Q_DEFAULT, 'Указатель направления ската (бергштрих)', ['Километровый знак', 'Высота обрыва', 'Опора ЛЭП']],
+    ['Ориентиры, строения и рельеф', '№ 215', 'spot_215', Q_DEFAULT, 'Отметка высоты характерной точки рельефа', ['Колодец', 'Отдельно лежащий камень', 'Километровый знак']],
+    ['Ориентиры, строения и рельеф', '№ 221.1', 'rock_221', Q_DEFAULT, 'Отдельно лежащий крупный камень (валун-ориентир)', ['Курган', 'Карьер', 'Яма']],
+    ['Ориентиры, строения и рельеф', '№ 222.1', 'pit_222_1', Q_DEFAULT, 'Яма (выработка, землянка, погреб, провал, не в масштабе карты)', ['Курган или бугор', 'Колодец', 'Карьер']],
+    ['Ориентиры, строения и рельеф', '№ 222.2', 'mound_222_2', Q_DEFAULT, 'Курган или бугор (насыпной или естественный)', ['Яма или воронка', 'Карьер', 'Отдельная роща']],
+    ['Ориентиры, строения и рельеф', '№ 236.1', 'rav_236_1', Q_DEFAULT, 'Овраг или промоина (шириной в масштабе карты более 1 мм)', ['Насыпь дороги', 'Пересыхающая река', 'Укреплённый берег']],
+    ['Ориентиры, строения и рельеф', '№ 236.2', 'rav_236_2', Q_DEFAULT, 'Узкий овраг или промоина (шириной в масштабе карты 1 мм и менее)', ['Сухая канава', 'Горизонталь с бергштрихами', 'Полевая дорога']],
+    ['Ориентиры, строения и рельеф', '№ 237.1', 'cliff_237_1', Q_DEFAULT, 'Обрыв (крутой естественный или искусственный обрыв на суше)', ['Обрывистый берег реки без пляжа (синий знак)', 'Насыпь автодороги', 'Укреплённый берег канала']]
+  ];
+
+  // =========================================================================
+  // ДОПОЛНИТЕЛЬНЫЕ УТОЧНЯЮЩИЕ ВОПРОСЫ ПО ПРИМЕНЕНИЮ ЗНАКОВ (С ТОЧНЫМ SVG)
+  // =========================================================================
+  const DETAIL_ITEMS = [
+    ['Дороги и тропы', '№ 109', 'road_109', 'Для каких районов характерны дороги, показанные этим условным знаком?', 'Для лесных и заболоченных районов (в т.ч. в Костромской области) при лесозаготовках и подъезде к карьерам', ['Только для высокогорных перевалов', 'Для скоростных автомагистралей', 'Для трамвайных линий']],
+    ['Дороги и тропы', '№ 112', 'road_112_swamp', 'Когда проезжа дорога, показанная этим условным знаком через непроходимое болото?', 'Только в зимнее время по замёрзшему грунту (зимник / автозимник)', ['Круглый год для любого транспорта', 'Только в сухое лето', 'Никогда, это пешеходная тропа']],
+    ['Дороги и тропы', '№ 163', 'br_163_d', 'Что означает числитель «32-6» и знаменатель «10» в подписи характеристики моста?', '32 м — длина моста, 6 м — ширина проезжей части, 10 т — грузоподъёмность моста', ['32 км от начала дороги, 6 пролётов, 10 км/ч скорость', '32 м ширина реки, 6 м глубина, 10 см толщина настила', '32 т нагрузка, 6 м высота, 10 м длина']],
+    ['Ж/д и линейные ориентиры', '№ 96.1', 'rw_96_1', 'Что показывает залитая чёрным цветом половина прямоугольника в этом условном знаке?', 'С какой стороны от железнодорожных путей расположено главное здание станции (вокзал)', ['Направление движения поездов', 'Наличие электрификации', 'Количество запасных путей']],
+    ['Гидрография и болота', '№ 134', 'riv_134_1', 'Реки какой ширины изображаются на карте масштаба 1:25 000 этим условным знаком?', 'Шириной менее 5 метров (на карте 1:100 000 — менее 10 метров)', ['Шириной более 50 метров', 'Только пересыхающие реки', 'Все реки без исключения']],
+    ['Гидрография и болота', '№ 141', 'riv_141', 'Что обозначают буквы «В», «К», «П», «Т» в нижней части характеристики этого объекта?', 'В — вязкий, К — каменистый, П — песчаный, Т — твёрдый грунт дна', ['В — высокий, К — крутой, П — пологий, Т — топкий берег', 'В — водопад, К — канал, П — порог, Т — течение', 'В — весенний, К — круглогодичный, П — пересыхающий']],
+    ['Лес, растительность и грунты', '№ 250.1', 'sparse_250_1', 'При каких расстояниях между кронами деревьев лесной массив изображается этим знаком?', 'Когда просветы между кронами составляют 2–5 диаметров крон', ['Когда деревья растут вплотную друг к другу', 'Только для деревьев высотой менее 1 метра', 'Только на непроходимых болотах']],
+    ['Лес, растительность и грунты', '№ 252.1', 'glade_252_1', 'Какой ширины должна быть лесная просека, чтобы на карте 1:50 000 её показали этим знаком?', '40 метров и более (на карте 1:25 000 — 20 м и более)', ['Любая квартальная просека шириной 2–4 м', 'Только просеки шире 500 метров', 'Просеки в две линии никогда не рисуются']],
+    ['Ориентиры, строения и рельеф', '№ 213.6', 'berg_213_6', 'Куда направлен свободный конец короткого поперечного штриха на этом знаке?', 'Вниз по склону (в сторону понижения рельефа)', ['Вверх по склону к вершине', 'Строго на магнитный север', 'Вдоль горизонтали']],
+    ['Ориентиры, строения и рельеф', '№ 213.1', 'cont_213_1', 'Какая по счёту основная горизонталь изображается на карте этим утолщённым знаком?', 'Каждая пятая основная горизонталь (для удобства счёта высот)', ['Каждая вторая горизонталь', 'Только самая верхняя горизонталь вершины', 'Любая случайная горизонталь']]
+  ];
+
+  // Сборка итогового проверенного банка
+  const BANK = [];
+  SINGLE_ITEMS.forEach(([cat, ref, key, q, a, d]) => {
+    BANK.push({ cat, ref, q, a, d, s: singleSvg(key) });
+  });
+  DETAIL_ITEMS.forEach(([cat, ref, key, q, a, d]) => {
+    BANK.push({ cat, ref, q, a, d, s: singleSvg(key) });
+  });
+
+  // Обновляем счётчик банка
+  document.getElementById('chip-total').textContent = `В базе: ${BANK.length} уникальных вопросов`;
+
+  // =========================================================================
+  // ЛОГИКА ТЕСТИРОВАНИЯ И УПРАВЛЕНИЕ ЭКРАНАМИ
+  // =========================================================================
+  let questions = [];
+  let idx = 0;
+  let score = 0;
+  let mode = 'exam';
+  let userName = 'Поисковик';
+  let history = [];
+  let timerId = null;
+  let seconds = 0;
+  let showAllReview = false;
+
+  const scrStart = document.getElementById('scr-start');
+  const scrQuiz = document.getElementById('scr-quiz');
+  const scrRes = document.getElementById('scr-res');
+
+  const btnStart = document.getElementById('btn-start');
+  const btnNext = document.getElementById('btn-next');
+  const btnStop = document.getElementById('btn-stop');
+  const btnAgain = document.getElementById('btn-again');
+  const btnCopy = document.getElementById('btn-copy');
+  const btnFilter = document.getElementById('btn-filter');
+
+  function shuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function startTimer() {
+    clearInterval(timerId);
+    seconds = 0;
+    document.getElementById('q-time').textContent = '00:00';
+    timerId = setInterval(() => {
+      seconds++;
+      document.getElementById('q-time').textContent = formatTime(seconds);
+    }, 1000);
+  }
+
+  function startQuiz() {
+    const rawName = document.getElementById('inp-name').value.trim();
+    userName = rawName || 'Поисковик';
+    const cat = document.getElementById('sel-cat').value;
+    mode = document.getElementById('sel-mode').value;
+    const limitVal = document.getElementById('sel-limit').value;
+
+    let pool = cat === 'ALL' ? BANK.slice() : BANK.filter(item => item.cat === cat);
+    pool = shuffle(pool);
+
+    if (limitVal !== 'all') {
+      const lim = parseInt(limitVal, 10) || 50;
+      pool = pool.slice(0, Math.min(lim, pool.length));
+    }
+
+    questions = pool.map(item => {
+      const options = shuffle([item.a, ...item.d]);
+      return { ...item, options };
+    });
+
+    idx = 0;
+    score = 0;
+    history = [];
+
+    scrStart.classList.add('hidden');
+    scrRes.classList.add('hidden');
+    scrQuiz.classList.remove('hidden');
+
+    startTimer();
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const item = questions[idx];
+    const total = questions.length;
+
+    document.getElementById('q-num').textContent = `Вопрос ${idx + 1} из ${total}`;
+    document.getElementById('bar-fill').style.width = `${Math.round((idx / total) * 100)}%`;
+    document.getElementById('svg-box').innerHTML = item.s;
+    document.getElementById('q-text').textContent = item.q;
+
+    const expBox = document.getElementById('exp-box');
+    expBox.style.display = 'none';
+    expBox.textContent = '';
+
+    btnNext.disabled = true;
+    btnNext.textContent = (idx === total - 1) ? 'Завершить тест' : 'Далее →';
+
+    const optsBox = document.getElementById('opts-box');
+    optsBox.innerHTML = '';
+    const letters = ['А', 'Б', 'В', 'Г'];
+
+    item.options.forEach((optText, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt';
+      btn.innerHTML = `<span class="opt-key">${letters[i]}</span><span>${optText}</span>`;
+      btn.addEventListener('click', () => handleSelect(i));
+      optsBox.appendChild(btn);
+    });
+  }
+
+  function handleSelect(chosenIdx) {
+    const item = questions[idx];
+    const chosenText = item.options[chosenIdx];
+    const isCorrect = (chosenText === item.a);
+    const buttons = document.querySelectorAll('#opts-box .opt');
+
+    if (mode === 'train') {
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (item.options[i] === item.a) b.classList.add('ok');
+        else if (i === chosenIdx) b.classList.add('err');
+      });
+      const expBox = document.getElementById('exp-box');
+      expBox.style.display = 'block';
+      expBox.innerHTML = isCorrect
+        ? `<strong>Верно!</strong> Справочник ВТУ ГШ 1983 г.: ${item.ref}.`
+        : `<strong>Ошибка.</strong> Правильный ответ: <em>${item.a}</em> (Справочник: ${item.ref}).`;
+      recordAnswer(chosenText, isCorrect);
+      btnNext.disabled = false;
+    } else {
+      buttons.forEach((b, i) => {
+        b.classList.toggle('sel', i === chosenIdx);
+      });
+      item._chosen = chosenText;
+      btnNext.disabled = false;
+    }
+  }
+
+  function recordAnswer(chosenText, isCorrect) {
+    if (history[idx]) return;
+    if (isCorrect) score++;
+    history[idx] = {
+      item: questions[idx],
+      chosen: chosenText,
+      isCorrect
+    };
+  }
+
+  function nextStep() {
+    if (mode === 'exam') {
+      const item = questions[idx];
+      if (!item._chosen) return;
+      recordAnswer(item._chosen, item._chosen === item.a);
+    }
+
+    if (idx < questions.length - 1) {
+      idx++;
+      renderQuestion();
+    } else {
+      finishQuiz();
+    }
+  }
+
+  function finishQuiz() {
+    clearInterval(timerId);
+    scrQuiz.classList.add('hidden');
+    scrRes.classList.remove('hidden');
+
+    const answered = history.filter(Boolean);
+    const total = answered.length || questions.length;
+    const pct = total ? Math.round((score / total) * 100) : 0;
+
+    document.getElementById('res-score').textContent = `${score} / ${total} (${pct}%)`;
+    document.getElementById('res-info').textContent =
+      `Участник: ${userName} • Время: ${formatTime(seconds)} • Режим: ${mode === 'exam' ? 'Экзамен' : 'Тренировка'}`;
+    btnAgain.textContent = `Новый тест (${total} ${total === 1 ? 'вопрос' : (total >= 2 && total <= 4 ? 'вопроса' : 'вопросов')})`;
+
+    showAllReview = false;
+    renderReview();
+  }
+
+  function renderReview() {
+    const list = document.getElementById('rev-list');
+    const title = document.getElementById('rev-title');
+    list.innerHTML = '';
+
+    const answered = history.filter(Boolean);
+    const itemsToShow = showAllReview ? answered : answered.filter(h => !h.isCorrect);
+
+    title.textContent = showAllReview
+      ? `Все ответы (${answered.length})`
+      : `Разбор допущенных ошибок (${answered.filter(h => !h.isCorrect).length})`;
+
+    if (!itemsToShow.length) {
+      list.innerHTML = `<div style="padding:16px;background:var(--ok-bg);color:#11522b;border-radius:10px;font-weight:600;">Ошибок нет! Отличный результат.</div>`;
+      return;
+    }
+
+    itemsToShow.forEach((h) => {
+      const div = document.createElement('div');
+      div.className = `rev-item ${h.isCorrect ? 'is-ok' : 'is-err'}`;
+      div.innerHTML = `
+        <div class="rev-svg">${h.item.s}</div>
+        <div>
+          <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px;">${h.item.cat} • Справочник 1983 г.: ${h.item.ref}</div>
+          <div style="font-weight:700;font-size:14.5px;margin-bottom:6px;">${h.item.q}</div>
+          <div style="font-size:13.5px;color:${h.isCorrect ? 'var(--ok)' : 'var(--err)'};">
+            Ваш ответ: <strong>${h.chosen}</strong>
+          </div>
+          ${h.isCorrect ? '' : `<div style="font-size:13.5px;color:var(--ok);margin-top:2px;">Правильный ответ: <strong>${h.item.a}</strong></div>`}
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  function copyReport() {
+    const answered = history.filter(Boolean);
+    const total = answered.length || questions.length;
+    const pct = total ? Math.round((score / total) * 100) : 0;
+    const errors = answered.filter(h => !h.isCorrect);
+
+    let text = `ЛизаАлерт Кострома • Тест по топознакам (Версия V2.38)\n`;
+    text += `Разработчик: Мел44\n`;
+    text += `Участник: ${userName}\n`;
+    text += `Результат: ${score} из ${total} (${pct}%)\n`;
+    text += `Время: ${formatTime(seconds)}\n`;
+    if (errors.length) {
+      text += `\nОшибки (${errors.length}):\n`;
+      errors.forEach((e, i) => {
+        text += `${i + 1}. [${e.item.ref}] ${e.item.a} (выбрано: ${e.chosen})\n`;
+      });
+    } else {
+      text += `Ошибок нет.\n`;
+    }
+
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  // Привязка обработчиков событий
+  btnStart.addEventListener('click', startQuiz);
+  btnNext.addEventListener('click', nextStep);
+  btnStop.addEventListener('click', finishQuiz);
+  btnAgain.addEventListener('click', () => {
+    clearInterval(timerId);
+    scrRes.classList.add('hidden');
+    scrQuiz.classList.add('hidden');
+    scrStart.classList.remove('hidden');
+  });
+  btnCopy.addEventListener('click', copyReport);
+  btnFilter.addEventListener('click', () => {
+    showAllReview = !showAllReview;
+    renderReview();
+  });
+});
+</script>
+</body>
+</html>
